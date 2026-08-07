@@ -1,0 +1,180 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { MessageSquare, Plus, Search, Trash2, PanelLeftClose } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+
+export type ConversaItem = {
+  id: string;
+  titulo: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export function ChatSidebar({
+  conversas,
+  activeId,
+  onSelectConversa,
+  onNewConversa,
+  onDeleteConversa,
+  isOpenMobile,
+  onCloseMobile,
+}: {
+  conversas: ConversaItem[];
+  activeId: string | null;
+  onSelectConversa: (id: string) => void;
+  onNewConversa: () => void;
+  onDeleteConversa: (id: string) => void;
+  isOpenMobile?: boolean;
+  onCloseMobile?: () => void;
+}) {
+  const [search, setSearch] = useState("");
+
+  const filtered = useMemo(() => {
+    if (!search.trim()) return conversas;
+    const q = search.toLowerCase();
+    return conversas.filter((c) => c.titulo.toLowerCase().includes(q));
+  }, [conversas, search]);
+
+  const grouped = useMemo(() => {
+    const today: ConversaItem[] = [];
+    const yesterday: ConversaItem[] = [];
+    const last7Days: ConversaItem[] = [];
+    const older: ConversaItem[] = [];
+
+    const now = new Date();
+    const todayStr = now.toISOString().slice(0, 10);
+
+    const yesterdayDate = new Date(now);
+    yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+    const yesterdayStr = yesterdayDate.toISOString().slice(0, 10);
+
+    const sevenDaysAgo = new Date(now);
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+    filtered.forEach((c) => {
+      const d = new Date(c.updated_at || c.created_at);
+      const dateStr = d.toISOString().slice(0, 10);
+
+      if (dateStr === todayStr) {
+        today.push(c);
+      } else if (dateStr === yesterdayStr) {
+        yesterday.push(c);
+      } else if (d >= sevenDaysAgo) {
+        last7Days.push(c);
+      } else {
+        older.push(c);
+      }
+    });
+
+    return [
+      { label: "Hoje", items: today },
+      { label: "Ontem", items: yesterday },
+      { label: "Últimos 7 dias", items: last7Days },
+      { label: "Anteriores", items: older },
+    ].filter((g) => g.items.length > 0);
+  }, [filtered]);
+
+  return (
+    <aside
+      className={cn(
+        "flex h-full w-72 flex-col border-r border-border/40 bg-card/30 backdrop-blur-xl transition-all duration-200 shrink-0",
+        "fixed top-0 bottom-20 left-0 z-40 md:relative md:inset-y-0 md:bottom-0",
+        isOpenMobile ? "translate-x-0 shadow-2xl" : "-translate-x-full md:translate-x-0",
+      )}
+    >
+      {/* Topo: Botão Nova Conversa */}
+      <div className="p-3.5 border-b border-border/40 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <Button
+            type="button"
+            onClick={() => {
+              onNewConversa();
+              if (onCloseMobile) onCloseMobile();
+            }}
+            className="w-full justify-start gap-2 text-xs font-semibold cursor-pointer shadow-xs"
+          >
+            <Plus className="size-4" /> Nova conversa
+          </Button>
+
+          {onCloseMobile && (
+            <button
+              type="button"
+              onClick={onCloseMobile}
+              className="p-2 text-muted-foreground hover:text-foreground md:hidden cursor-pointer rounded-lg hover:bg-accent"
+            >
+              <PanelLeftClose className="size-4" />
+            </button>
+          )}
+        </div>
+
+        {/* Busca nas conversas */}
+        <div className="relative">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
+          <Input
+            type="text"
+            placeholder="Buscar conversa..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="h-8.5 pl-8 text-xs bg-background/50 border-border/40 focus:border-primary/40"
+          />
+        </div>
+      </div>
+
+      {/* Lista de Tópicos Agrupados */}
+      <div className="flex-1 overflow-y-auto p-2.5 space-y-4">
+        {grouped.length > 0 ? (
+          grouped.map((group) => (
+            <div key={group.label} className="space-y-1">
+              <p className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">
+                {group.label}
+              </p>
+              {group.items.map((item) => {
+                const isActive = item.id === activeId;
+                return (
+                  <div
+                    key={item.id}
+                    className={cn(
+                      "group relative flex items-center justify-between rounded-xl px-3 py-2 text-xs transition-all cursor-pointer",
+                      isActive
+                        ? "bg-primary/15 border border-primary/25 text-foreground font-semibold shadow-xs"
+                        : "hover:bg-accent/50 text-muted-foreground hover:text-foreground border border-transparent",
+                    )}
+                    onClick={() => {
+                      onSelectConversa(item.id);
+                      if (onCloseMobile) onCloseMobile();
+                    }}
+                  >
+                    <div className="flex items-center gap-2 min-w-0 pr-6">
+                      <MessageSquare className={cn("size-3.5 shrink-0", isActive ? "text-primary" : "text-muted-foreground")} />
+                      <span className="truncate">{item.titulo || "Conversa sem título"}</span>
+                    </div>
+
+                    {/* Botão Excluir */}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDeleteConversa(item.id);
+                      }}
+                      className="absolute right-2 opacity-0 group-hover:opacity-100 p-1 text-muted-foreground hover:text-destructive transition-opacity cursor-pointer rounded-md hover:bg-destructive/10"
+                      title="Excluir conversa"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          ))
+        ) : (
+          <div className="py-12 text-center text-xs text-muted-foreground">
+            {search ? "Nenhuma conversa encontrada." : "Nenhum histórico ainda."}
+          </div>
+        )}
+      </div>
+    </aside>
+  );
+}

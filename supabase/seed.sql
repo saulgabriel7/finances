@@ -1,0 +1,3 @@
+-- Sem seed financeiro: cada usuário cadastra os próprios valores no onboarding.
+-- Adicione convites pelo Table Editor ou por SQL, sempre com e-mail em minúsculas:
+-- insert into public.usuarios_autorizados (email) values ('pessoa@exemplo.com');
