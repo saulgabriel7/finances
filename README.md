@@ -1,33 +1,43 @@
-# Fechou! — Sistema de Gestão Financeira e Relatórios para Equipes de Missão e Testemunho 
+# Fechou! 
+### Sistema de Gestão Financeira e Relatórios para Equipes de Missão e Testemunho 
 
 O **Fechou!** é uma plataforma web completa desenvolvida para **equipes missionárias e de testemunho da igreja** que viajam para diversos países (Caribe, América Latina, Europa, África e Ásia). 
 
 O sistema organiza o processo de captação de recursos (*"restauração material"*), controle do orçamento da estadia por pessoa/dia na moeda do país, alerta e contagem regressiva para a compra das passagens de retorno ao Brasil, diário de testemunho voluntário por integrante e relatórios automatizados com Inteligência Artificial.
 
----
-
-## 🌟 Principais Funcionalidades
+## Principais Funcionalidades
 
 - **Onboarding e Configuração da Missão em 3 Passos**:
+
   1. Nome da equipe, área de atuação (país com bandeira) e lista de integrantes.
   2. Orçamento da estadia (diária por pessoa na moeda local x dias de permanência), data de chegada e controle da passagem de volta.
   3. Gastos operacionais iniciais de viagem (alimentação, transporte, moradia, etc.).
+     
 - **Cálculo Automático da Meta de Arrecadação por Integrante**:
+
   - Exibe os valores na **moeda local do país de missão** (ex: `XCD`, `DOP`, `EUR`, `USD`, etc.) e a conversão equivalente em **Reais (R$)** em tempo real.
   - Recálculo dinâmico da meta individual e do orçamento total da equipe.
+  
 - **Aviso de Passagem de Volta ao Brasil**:
+
   - Banner proeminente na Visão Geral informando o valor por pessoa e a **contagem regressiva de dias até a data limite de compra da passagem**.
+  
 - **Suporte Multilíngue (5 Idiomas)**:
+
   - 🇧🇷 Português (Brasil) · 🇺🇸 English · 🇪🇸 Español · 🇯🇵 日本語 · 🇰🇷 한국어.
   - Modal interativo de escolha no primeiro login e seletor no cabeçalho.
+  
 - **Relatório Diário de Atividade Voluntária e Testemunho**:
-  - Registro de atividades por integrante da equipe com acompanhamento do acumulado mensal.
-- **Assistente Virtual de IA (Groq / Llama 3.3 70B com Function Calling)**:
-  - Chatbot em português capaz de responder dúvidas, registrar lançamentos informados em linguagem natural, consultar metas e preencher relatórios.
-- **Exportação de Relatórios em PDF**:
-  - Geração instantânea de relatórios financeiros e de testemunho formatados para impressão ou envio.
 
----
+  - Registro de atividades por integrante da equipe com acompanhamento do acumulado mensal.
+  
+- **Assistente Virtual de IA (Groq / Llama 3.3 70B com Function Calling)**:
+
+  - Chatbot em português capaz de responder dúvidas, registrar lançamentos informados em linguagem natural, consultar metas e preencher relatórios.
+  
+- **Exportação de Relatórios em PDF**:
+
+  - Geração instantânea de relatórios financeiros e de testemunho formatados para impressão ou envio.
 
 ## 🗺️ Navegação da Aplicação
 
@@ -36,7 +46,6 @@ O sistema organiza o processo de captação de recursos (*"restauração materia
 - **`/relatorio-diario` — Relatório Diário**: Formulário para registro de atividades voluntárias de testemunho.
 - **`/assistente` — Assistente de IA**: Chatbot estilo ChatGPT com histórico de múltiplas conversas agrupadas por data na barra lateral.
 
----
 
 ## 💻 Stack Tecnológica
 
@@ -47,7 +56,6 @@ O sistema organiza o processo de captação de recursos (*"restauração materia
 - **Câmbio & Moedas**: Frankfurter API + Câmbio Fallback CDN em tempo real.
 - **Ícones**: `lucide-react`.
 
----
 
 ## 🚀 Como Rodar Localmente
 
@@ -78,8 +86,6 @@ GROQ_API_KEY=gsk_sua_chave_groq
 GROQ_MODEL=llama-3.3-70b-versatile
 ```
 
----
-
 ## 📋 Estrutura do Banco de Dados (Supabase SQL)
 
 As migrações SQL estão localizadas na pasta `supabase/migrations/`:
@@ -89,8 +95,6 @@ As migrações SQL estão localizadas na pasta `supabase/migrations/`:
 4. `conversas_chat` & `mensagens_chat`: Sessões e mensagens do assistente virtual de IA.
 5. `perfis`: Perfil do usuário com onboarding e preferência de idioma (`idioma`).
 6. `receitas`, `gastos_avulsos`, `despesas_recorrentes`: Transações financeiras da missão.
-
----
 
 ## 🧪 Verificação de Código
 
