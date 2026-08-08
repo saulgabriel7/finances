@@ -63,7 +63,7 @@ export function LanguageModalDialog({ userLanguage }: { userLanguage?: string })
                 type="button"
                 onClick={() => setSelected(l.code)}
                 className={cn(
-                  "flex items-center justify-between rounded-xl border p-3 text-left transition-all cursor-pointer",
+                  "flex cursor-pointer items-center justify-between rounded-xl border p-3 text-left transition-[border-color,background-color,color]",
                   isSelected
                     ? "border-primary bg-primary/10 shadow-sm"
                     : "border-border bg-card/60 hover:bg-accent/60",

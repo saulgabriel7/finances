@@ -1,12 +1,15 @@
 import { createClient } from "@/lib/supabase/server";
-import type { ExchangeRatesMap } from "./currency";
+import { fallbackBrlRates, type ExchangeRatesMap } from "./currency";
 
 /**
  * Busca taxas de câmbio atualizadas a partir de BRL no ambiente de servidor.
  * Frankfurter API (BCE) -> Fallback para fawazahmed0 API (CDN) -> Cache no Supabase
  */
 export async function getExchangeRates(): Promise<ExchangeRatesMap> {
-  const rates: ExchangeRatesMap = { BRL: 1 };
+  const rates: ExchangeRatesMap = Object.fromEntries(
+    Object.entries(fallbackBrlRates).map(([currency, brlPerUnit]) => [currency, brlPerUnit > 0 ? 1 / brlPerUnit : 1]),
+  );
+  rates.BRL = 1;
 
   try {
     const supabase = await createClient();
@@ -72,18 +75,8 @@ export async function getExchangeRates(): Promise<ExchangeRatesMap> {
       rates[currency.toUpperCase()] = Number(rate);
     }
 
-    // Salva/Atualiza cache no Supabase silenciosamente
-    try {
-      const supabase = await createClient();
-      const rowsToUpsert = Object.entries(rates).map(([moeda, taxa]) => ({
-        moeda: moeda.toUpperCase(),
-        taxa_para_brl: taxa,
-        atualizado_em: new Date().toISOString(),
-      }));
-      await supabase.from("taxas_cambio").upsert(rowsToUpsert, { onConflict: "moeda" });
-    } catch (cacheError) {
-      console.warn("Erro ao atualizar cache no Supabase:", cacheError);
-    }
+    // O cache global é somente leitura para usuários comuns; o cache HTTP do
+    // Next mantém as chamadas externas controladas sem permitir adulteração.
   }
 
   return rates;

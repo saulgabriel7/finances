@@ -5,6 +5,10 @@ import { getFinancialSnapshot } from "@/lib/finance";
 import { getEquipeMissao, getIntegrantesEquipe } from "@/lib/team-server";
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency, monthKey } from "@/lib/utils";
+import { convertToBRL } from "@/lib/currency";
+import { getExchangeRates } from "@/lib/currency-server";
+import { getMemberGoals, summarizeMemberGoals } from "@/lib/member-goals";
+import type { LanguageCode } from "@/lib/i18n/dictionaries";
 
 type GroqMessage = {
   role: "system" | "user" | "assistant" | "tool";
@@ -35,13 +39,13 @@ async function callGroq(messages: GroqMessage[], tools?: unknown[]) {
 }
 
 // Gerar título curto automático para a conversa
-async function generateConversationTitle(firstMessage: string): Promise<string> {
+async function generateConversationTitle(firstMessage: string, languageName: string): Promise<string> {
   if (!process.env.GROQ_API_KEY) return firstMessage.slice(0, 30);
   try {
     const res = await callGroq([
       {
         role: "system",
-        content: "Gere um título extremamente curto (de 3 a 5 palavras no máximo) sem aspas e sem ponto final para um chat sobre o seguinte assunto.",
+        content: `Gere um título extremamente curto (de 3 a 5 palavras no máximo), em ${languageName}, sem aspas e sem ponto final para o assunto informado.`,
       },
       { role: "user", content: firstMessage },
     ]);
@@ -92,12 +96,20 @@ export async function GET(request: Request) {
     return NextResponse.json({ messages: [], conversaId: null });
   }
 
+  const { data: ownedConversation } = await supabase
+    .from("conversas_chat")
+    .select("id")
+    .eq("id", targetConversaId)
+    .eq("user_id", authorized.user.id)
+    .maybeSingle();
+  if (!ownedConversation) return NextResponse.json({ error: "Conversa não encontrada." }, { status: 404 });
+
   const { data, error } = await supabase
     .from("mensagens_chat")
     .select("id,role,conteudo,created_at")
     .eq("user_id", authorized.user.id)
     .eq("conversa_id", targetConversaId)
-    .order("created_at", { ascending: true })
+    .order("created_at", { ascending: false })
     .limit(historyPageSize);
 
   if (error) {
@@ -105,7 +117,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Não foi possível carregar as mensagens anteriores." }, { status: 500 });
   }
 
-  const rows = (data ?? []) as ChatMessageRow[];
+  const rows = ((data ?? []) as ChatMessageRow[]).reverse();
   return NextResponse.json({
     conversaId: targetConversaId,
     messages: rows.map(toChatMessage),
@@ -142,6 +154,14 @@ export async function POST(request: Request) {
     if (newConv) conversaId = newConv.id;
   }
 
+  const { data: ownedConversation } = await supabase
+    .from("conversas_chat")
+    .select("id")
+    .eq("id", conversaId)
+    .eq("user_id", authorized.user.id)
+    .maybeSingle();
+  if (!ownedConversation) return NextResponse.json({ error: "Conversa não encontrada." }, { status: 404 });
+
   if (!conversaId) {
     return NextResponse.json({ error: "Não foi possível identificar a conversa." }, { status: 500 });
   }
@@ -150,14 +170,15 @@ export async function POST(request: Request) {
   const { count } = await supabase
     .from("mensagens_chat")
     .select("id", { count: "exact", head: true })
+    .eq("user_id", authorized.user.id)
     .eq("conversa_id", conversaId);
 
   const isFirstMessage = count === 0;
 
   // Atualizar updated_at da conversa
-  await supabase.from("conversas_chat").update({ updated_at: new Date().toISOString() }).eq("id", conversaId);
+  await supabase.from("conversas_chat").update({ updated_at: new Date().toISOString() }).eq("id", conversaId).eq("user_id", authorized.user.id);
 
-  const [snapshot, historyResult, voluntaryConfigResult, equipe, integrantes] = await Promise.all([
+  const [snapshot, historyResult, voluntaryConfigResult, profileResult, equipe, integrantes, rates, memberGoals] = await Promise.all([
     getFinancialSnapshot(authorized.user.id),
     supabase
       .from("mensagens_chat")
@@ -167,8 +188,11 @@ export async function POST(request: Request) {
       .order("created_at", { ascending: false })
       .limit(12),
     supabase.from("config_relatorio_testemunho").select("campos").eq("user_id", authorized.user.id).maybeSingle(),
+    supabase.from("perfis").select("idioma").eq("user_id", authorized.user.id).maybeSingle(),
     getEquipeMissao(authorized.user.id),
     getIntegrantesEquipe(authorized.user.id),
+    getExchangeRates(),
+    getMemberGoals(authorized.user.id),
   ]);
 
   const { data: savedUserRow, error: userHistoryError } = await supabase
@@ -182,26 +206,37 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Não foi possível salvar sua mensagem no histórico." }, { status: 500 });
   }
 
-  // Se for a primeira mensagem da conversa, gerar um título automático em segundo plano
+  const language = (["pt", "en", "es", "ja", "ko"].includes(profileResult.data?.idioma)
+    ? profileResult.data?.idioma
+    : "pt") as LanguageCode;
+  const languageNames: Record<LanguageCode, string> = {
+    pt: "português do Brasil",
+    en: "English",
+    es: "español",
+    ja: "日本語",
+    ko: "한국어",
+  };
+
+  // Gera o título no idioma atual antes de encerrar a resposta serverless.
   if (isFirstMessage) {
-    generateConversationTitle(message).then((generatedTitle) => {
-      supabase.from("conversas_chat").update({ titulo: generatedTitle }).eq("id", conversaId);
-    });
+    const generatedTitle = await generateConversationTitle(message, languageNames[language]);
+    await supabase.from("conversas_chat").update({ titulo: generatedTitle }).eq("id", conversaId).eq("user_id", authorized.user.id);
   }
 
   const history = (historyResult.data ?? []).reverse().map((item) => ({ role: item.role as "user" | "assistant", content: item.conteudo }));
 
   const memberCount = Math.max(1, integrantes.length);
-  const dailyCost = equipe?.diaria_por_pessoa || 30;
-  const stayDays = equipe?.dias_estadia || 120;
-  const stayCostPerPerson = dailyCost * stayDays;
-  const returnTicketCostPerPerson = equipe?.passagem_volta_paga ? 0 : equipe?.passagem_volta_por_pessoa || 0;
+  const dailyCost = equipe?.diaria_por_pessoa ?? 0;
+  const stayDays = equipe?.dias_estadia ?? 0;
+  const stayCostPerPerson = convertToBRL(dailyCost * stayDays, equipe?.moeda_estadia || "BRL", rates);
+  const returnTicketCostPerPerson = equipe?.passagem_volta_paga ? 0 : (equipe?.passagem_volta_por_pessoa ?? 0);
   const goalPerMember = stayCostPerPerson + returnTicketCostPerPerson;
   const totalTeamGoal = goalPerMember * memberCount;
+  const memberGoalSummaries = summarizeMemberGoals(integrantes, memberGoals);
 
   const context = {
-    nome_equipe: equipe?.nome_equipe || "Equipe Granada",
-    pais_destino: equipe?.pais_destino || "Granada",
+    nome_equipe: equipe?.nome_equipe || "Minha Equipe",
+    pais_destino: equipe?.pais_destino || "Não especificado",
     integrantes_equipe: integrantes.map((m) => m.nome),
     quantidade_integrantes: memberCount,
     diaria_por_pessoa: dailyCost,
@@ -221,6 +256,14 @@ export async function POST(request: Request) {
     entradas_mes: snapshot.monthlyIncome,
     saidas_previstas_mes: snapshot.monthlyExpenses,
     campos_relatorio_testemunho: voluntaryConfigResult.data?.campos || [],
+    preparacao_financeira_individual: memberGoalSummaries.map((summary) => ({
+      integrante: summary.integrante.nome,
+      metas: summary.metas.map((goal) => ({ nome: goal.nome, meta_total: goal.valor_total, reserva_atual: goal.reserva_atual })),
+      meta_total: summary.metaTotal,
+      reserva_total: summary.reservaTotal,
+      percentual: Math.round(summary.percentual * 10) / 10,
+      tendencia: summary.tendencia,
+    })),
   };
 
   const system = `Você é o assistente virtual oficial das Equipes de Testemunho e Missão da Igreja no Fechou!. 
@@ -229,11 +272,31 @@ Sua missão é ajudar a equipe com:
 2. Preencher e registrar o relatório diário de testemunho (atividades voluntárias) por integrante ou pela equipe.
 3. Gerar relatórios da equipe em PDF.
 4. Registrar novas despesas informadas em linguagem natural.
+5. Consultar e atualizar as reservas das metas financeiras pessoais dos integrantes.
 
-Responda sempre em português do Brasil, com clareza, concisão e foco no objetivo da missão.
+Responda sempre em ${languageNames[language]}, o mesmo idioma selecionado na interface, com clareza e concisão.
+Exceção obrigatória: qualquer conteúdo destinado a um relatório PDF deve permanecer em português do Brasil.
 Data de referência atual: ${monthKey().slice(0, 7)}. Contexto atualizado da equipe: ${JSON.stringify(context)}.`;
 
   const tools = [
+    {
+      type: "function",
+      function: {
+        name: "atualizar_reserva_integrante",
+        description: "Atualiza o valor guardado por um integrante para uma de suas metas financeiras pessoais.",
+        parameters: {
+          type: "object",
+          properties: {
+            nome_integrante: { type: "string", description: "Nome do integrante" },
+            nome_meta: { type: "string", description: "Nome da meta, obrigatório quando o integrante possui mais de uma" },
+            operacao: { type: "string", enum: ["adicionar", "definir"], description: "Adicionar ao valor existente ou definir o novo total" },
+            valor: { type: "number", description: "Valor em BRL" },
+          },
+          required: ["nome_integrante", "operacao", "valor"],
+          additionalProperties: false,
+        },
+      },
+    },
     {
       type: "function",
       function: {
@@ -314,6 +377,7 @@ Data de referência atual: ${monthKey().slice(0, 7)}. Contexto atualizado da equ
               valor: value,
               categoria: categoria,
               mes_referencia: `${validMonth}-01`,
+              data_lancamento: new Date().toISOString().slice(0, 10),
               nome_integrante: integrante,
               observacao: "Registrado pelo assistente da missão",
             });
@@ -322,6 +386,40 @@ Data de referência atual: ${monthKey().slice(0, 7)}. Contexto atualizado da equ
               role: "tool",
               tool_call_id: call.id,
               content: `Gasto registrado: ${nome}, ${formatCurrency(value)} por ${integrante || "Equipe"}.`,
+            });
+          }
+        } else if (fnName === "atualizar_reserva_integrante") {
+          const requestedMember = typeof args.nome_integrante === "string" ? args.nome_integrante.trim().toLocaleLowerCase("pt-BR") : "";
+          const requestedGoal = typeof args.nome_meta === "string" ? args.nome_meta.trim().toLocaleLowerCase("pt-BR") : "";
+          const operation = args.operacao === "definir" ? "definir" : "adicionar";
+          const value = Number(args.valor);
+          const matchingMember = integrantes.find((member) => member.nome.toLocaleLowerCase("pt-BR") === requestedMember)
+            ?? integrantes.find((member) => member.nome.toLocaleLowerCase("pt-BR").includes(requestedMember));
+          const goals = matchingMember ? memberGoals.filter((goal) => goal.integrante_id === matchingMember.id) : [];
+          const goal = requestedGoal
+            ? goals.find((item) => item.nome.toLocaleLowerCase("pt-BR") === requestedGoal)
+              ?? goals.find((item) => item.nome.toLocaleLowerCase("pt-BR").includes(requestedGoal))
+            : goals.length === 1 ? goals[0] : undefined;
+
+          if (!matchingMember) {
+            toolResultsMessages.push({ role: "tool", tool_call_id: call.id, content: "Integrante não encontrado na equipe." });
+          } else if (!goal) {
+            toolResultsMessages.push({ role: "tool", tool_call_id: call.id, content: goals.length > 1 ? `Especifique uma meta de ${matchingMember.nome}: ${goals.map((item) => item.nome).join(", ")}.` : `Nenhuma meta compatível foi encontrada para ${matchingMember.nome}.` });
+          } else if (!Number.isFinite(value) || value <= 0) {
+            toolResultsMessages.push({ role: "tool", tool_call_id: call.id, content: "O valor informado deve ser maior que zero." });
+          } else {
+            const newReserve = operation === "definir" ? value : goal.reserva_atual + value;
+            const { error } = await supabase
+              .from("metas_integrantes")
+              .update({ reserva_atual: newReserve, updated_at: new Date().toISOString() })
+              .eq("id", goal.id)
+              .eq("user_id", authorized.user.id);
+            toolResultsMessages.push({
+              role: "tool",
+              tool_call_id: call.id,
+              content: error
+                ? `Não foi possível atualizar a reserva: ${error.message}`
+                : `Reserva de ${matchingMember.nome} para ${goal.nome} atualizada de ${formatCurrency(goal.reserva_atual)} para ${formatCurrency(newReserve)}.`,
             });
           }
         } else if (fnName === "consultar_saldo_e_passagens") {
@@ -343,7 +441,7 @@ Data de referência atual: ${monthKey().slice(0, 7)}. Contexto atualizado da equ
               respostas: respostas,
               updated_at: new Date().toISOString(),
             },
-            { onConflict: "user_id,data" },
+            { onConflict: "user_id,data,nome_integrante" },
           );
           toolResultsMessages.push({
             role: "tool",

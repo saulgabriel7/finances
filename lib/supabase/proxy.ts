@@ -22,7 +22,7 @@ export async function updateSession(request: NextRequest) {
   );
 
   const { data: { user } } = await supabase.auth.getUser();
-  const isPrivate = ["/dashboard", "/contas", "/projecao", "/assistente", "/onboarding"].some(
+  const isPrivate = ["/dashboard", "/contas", "/projecao", "/assistente", "/configuracoes", "/onboarding"].some(
     (path) => request.nextUrl.pathname.startsWith(path),
   );
 

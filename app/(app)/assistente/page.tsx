@@ -28,10 +28,10 @@ export default async function AssistantPage() {
       .select("id,role,conteudo,created_at")
       .eq("user_id", user.id)
       .eq("conversa_id", activeId)
-      .order("created_at", { ascending: true })
+      .order("created_at", { ascending: false })
       .limit(50);
 
-    const rows = (msgsData ?? []) as ChatMessageRow[];
+    const rows = ((msgsData ?? []) as ChatMessageRow[]).reverse();
     initialMessages = rows.map(toChatMessage);
   }
 

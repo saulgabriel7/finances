@@ -19,6 +19,37 @@ function validAmount(amount: number, allowZero = false) {
   return Number.isFinite(amount) && (allowZero ? amount >= 0 : amount > 0) && amount < 1_000_000_000;
 }
 
+type MemberInput = { id: string | null; nome: string };
+
+function parseMembers(value: FormDataEntryValue | null): MemberInput[] {
+  if (typeof value !== "string") return [];
+  try {
+    const parsed = JSON.parse(value) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    const unique = new Set<string>();
+    const members: MemberInput[] = [];
+
+    for (const item of parsed) {
+      const rawName = typeof item === "string"
+        ? item
+        : item && typeof item === "object" && "nome" in item
+          ? String(item.nome)
+          : "";
+      const nome = rawName.trim().slice(0, 100);
+      if (!nome || unique.has(nome.toLocaleLowerCase("pt-BR"))) continue;
+      unique.add(nome.toLocaleLowerCase("pt-BR"));
+      const rawId = item && typeof item === "object" && "id" in item ? String(item.id) : "";
+      members.push({
+        id: /^[0-9a-f-]{36}$/i.test(rawId) ? rawId : null,
+        nome,
+      });
+    }
+    return members;
+  } catch {
+    return [];
+  }
+}
+
 function parseRate(value: FormDataEntryValue | string | null) {
   return parseDecimalInput(value);
 }
@@ -61,6 +92,14 @@ export async function addFinancialItem(_state: ActionState, formData: FormData):
   const category = cleanText(formData.get("category")) || "Outros";
   const amount = parseMoneyInput(formData.get("amount"));
   const month = cleanText(formData.get("month")) || monthKey();
+  const requestedDate = cleanText(formData.get("date"));
+  const today = new Date();
+  const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  const dataLancamento = /^\d{4}-\d{2}-\d{2}$/.test(requestedDate)
+    ? requestedDate
+    : month.slice(0, 7) === todayKey.slice(0, 7)
+      ? todayKey
+      : `${month.slice(0, 7)}-01`;
   const memberName = cleanText(formData.get("nome_integrante")) || null;
 
   if (type === "reserve") {
@@ -98,6 +137,7 @@ export async function addFinancialItem(_state: ActionState, formData: FormData):
       nome: name,
       valor: amount,
       mes_referencia: `${month.slice(0, 7)}-01`,
+      data_lancamento: dataLancamento,
       nome_integrante: memberName,
     });
   } else if (type === "reserve") {
@@ -116,6 +156,7 @@ export async function addFinancialItem(_state: ActionState, formData: FormData):
       valor: amount,
       categoria: category,
       mes_referencia: `${month.slice(0, 7)}-01`,
+      data_lancamento: dataLancamento,
       nome_integrante: memberName,
     });
   }
@@ -155,27 +196,77 @@ export async function updateEquipeMissao(_state: ActionState, formData: FormData
   const { user } = await requireAuthorizedUser();
   const supabase = await createClient();
 
-  const nomeEquipe = cleanText(formData.get("nome_equipe")) || "Equipe Granada";
-  const paisDestino = cleanText(formData.get("pais_destino")) || "Granada";
-  const diariaPorPessoa = Number(formData.get("diaria_por_pessoa")) || 0;
-  const diasEstadia = Math.max(1, Number(formData.get("dias_estadia")) || 1);
-  const moedaEstadia = cleanText(formData.get("moeda_estadia")) || "XCD";
+  const nomeEquipe = cleanText(formData.get("nome_equipe")) || "Minha Equipe";
+  const paisDestino = cleanText(formData.get("pais_destino")) || "";
+  const diariaPorPessoa = parseMoneyInput(formData.get("diaria_por_pessoa"));
+  const diasEstadia = Number(formData.get("dias_estadia"));
+  const moedaEstadia = (cleanText(formData.get("moeda_estadia")) || "BRL").toUpperCase();
   const dataChegada = cleanText(formData.get("data_chegada")) || null;
-  const passagemVoltaPorPessoa = Number(formData.get("passagem_volta_por_pessoa")) || 0;
+  const passagemVoltaPorPessoa = parseMoneyInput(formData.get("passagem_volta_por_pessoa"));
   const dataLimitePassagemVolta = cleanText(formData.get("data_limite_passagem_volta")) || null;
   const passagemVoltaPaga = formData.get("passagem_volta_paga") === "true";
 
-  let integrantesNames: string[] = [];
-  try {
-    const raw = formData.get("integrantes");
-    if (typeof raw === "string") integrantesNames = JSON.parse(raw);
-  } catch {}
+  const members = parseMembers(formData.get("integrantes"));
 
-  const numIntegrantes = Math.max(1, integrantesNames.length);
+  if (!nomeEquipe || !paisDestino || !validAmount(diariaPorPessoa, true) || !Number.isInteger(diasEstadia) || diasEstadia <= 0 ||
+    !/^[A-Z]{3}$/.test(moedaEstadia) || !validAmount(passagemVoltaPorPessoa, true) || members.length === 0) {
+    return { error: "Revise os dados da equipe, os valores e os integrantes." };
+  }
+
+  const numIntegrantes = members.length;
   const valorEstadiaTotal = diariaPorPessoa * diasEstadia * numIntegrantes;
   const valorPassagemVoltaTotal = passagemVoltaPorPessoa * numIntegrantes;
 
-  // 1. Atualizar equipe_missao
+  const { data: currentMembers, error: currentMembersError } = await supabase
+    .from("integrantes_equipe")
+    .select("id")
+    .eq("user_id", user.id);
+  if (currentMembersError) return { error: "Não foi possível verificar os integrantes atuais." };
+
+  const currentIds = new Set((currentMembers ?? []).map((member) => member.id));
+  const submittedIds = new Set(members.flatMap((member) => member.id && currentIds.has(member.id) ? [member.id] : []));
+  const removedIds = [...currentIds].filter((id) => !submittedIds.has(id));
+
+  if (removedIds.length > 0) {
+    const { data: protectedGoals, error: goalsError } = await supabase
+      .from("metas_integrantes")
+      .select("integrante_id")
+      .eq("user_id", user.id)
+      .in("integrante_id", removedIds)
+      .limit(1);
+    if (!goalsError && protectedGoals && protectedGoals.length > 0) {
+      return { error: "Remova primeiro as metas financeiras do integrante que deseja excluir." };
+    }
+  }
+
+  const existingMembers = members.filter((member): member is MemberInput & { id: string } => Boolean(member.id && currentIds.has(member.id)));
+  const newMembers = members.filter((member) => !member.id || !currentIds.has(member.id));
+
+  for (const member of existingMembers) {
+    const { error: memberError } = await supabase
+      .from("integrantes_equipe")
+      .update({ nome: member.nome })
+      .eq("id", member.id)
+      .eq("user_id", user.id);
+    if (memberError) return { error: "Não foi possível atualizar os integrantes." };
+  }
+
+  if (newMembers.length > 0) {
+    const { error: insertError } = await supabase.from("integrantes_equipe").insert(
+      newMembers.map((member) => ({ user_id: user.id, nome: member.nome })),
+    );
+    if (insertError) return { error: "Não foi possível adicionar os novos integrantes." };
+  }
+
+  if (removedIds.length > 0) {
+    const { error: deleteError } = await supabase
+      .from("integrantes_equipe")
+      .delete()
+      .eq("user_id", user.id)
+      .in("id", removedIds);
+    if (deleteError) return { error: "Não foi possível remover um integrante. Verifique se ele possui metas." };
+  }
+
   const { error } = await supabase.from("equipe_missao").upsert({
     user_id: user.id,
     nome_equipe: nomeEquipe,
@@ -194,17 +285,8 @@ export async function updateEquipeMissao(_state: ActionState, formData: FormData
 
   if (error) return { error: "Não foi possível atualizar os dados da missão." };
 
-  // 2. Atualizar integrantes se fornecidos
-  if (integrantesNames.length > 0) {
-    await supabase.from("integrantes_equipe").delete().eq("user_id", user.id);
-    const memberRows = integrantesNames.map((n) => ({
-      user_id: user.id,
-      nome: n.trim(),
-    }));
-    await supabase.from("integrantes_equipe").insert(memberRows);
-  }
-
   revalidateFinance();
+  revalidatePath("/configuracoes");
   return { success: "Dados e metas da missão atualizados com sucesso!" };
 }
 
@@ -268,7 +350,7 @@ export async function completeOnboarding(_state: ActionState, formData: FormData
   if (currentProfileError) return { error: "Não foi possível verificar seu perfil. Tente novamente." };
   if (currentProfile?.onboarding_concluido) redirect("/dashboard");
 
-  const nomeEquipe = cleanText(formData.get("nome_equipe")) || "Equipe Granada";
+  const nomeEquipe = cleanText(formData.get("nome_equipe")) || "Minha Equipe";
   const paisDestino = cleanText(formData.get("pais_destino")) || "Brasil";
   const diariaPorPessoa = Number(formData.get("diaria_por_pessoa")) || 0;
   const diasEstadia = Math.max(1, Number(formData.get("dias_estadia")) || 1);
@@ -278,11 +360,7 @@ export async function completeOnboarding(_state: ActionState, formData: FormData
   const dataLimitePassagemVolta = cleanText(formData.get("data_limite_passagem_volta")) || null;
   const passagemVoltaPaga = formData.get("passagem_volta_paga") === "true";
 
-  let integrantesNames: string[] = [];
-  try {
-    const raw = formData.get("integrantes");
-    if (typeof raw === "string") integrantesNames = JSON.parse(raw);
-  } catch {}
+  let integrantesNames = parseMembers(formData.get("integrantes")).map((member) => member.nome);
 
   if (integrantesNames.length === 0) {
     integrantesNames = ["Integrante 1"];
@@ -345,6 +423,7 @@ export async function completeOnboarding(_state: ActionState, formData: FormData
         valor: Number(g.amount),
         categoria: g.category || "Outros",
         mes_referencia: monthKey(),
+        data_lancamento: new Date().toISOString().slice(0, 10),
       }));
 
     if (oneOffPayloads.length > 0) {

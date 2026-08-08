@@ -17,8 +17,8 @@ export async function getEquipeMissao(userId: string): Promise<EquipeMissao | nu
 
     return {
       user_id: data.user_id,
-      nome_equipe: data.nome_equipe || "Equipe de Missão",
-      pais_destino: data.pais_destino || "Brasil",
+      nome_equipe: data.nome_equipe || "",
+      pais_destino: data.pais_destino || "",
       diaria_por_pessoa: Number(data.diaria_por_pessoa || 0),
       valor_estadia: Number(data.valor_estadia || 0),
       dias_estadia: Number(data.dias_estadia || 1),

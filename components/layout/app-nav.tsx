@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, Bot, CalendarCheck, LayoutDashboard } from "lucide-react";
+import { BarChart3, Bot, CalendarCheck, LayoutDashboard, Settings } from "lucide-react";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { useTranslation } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
@@ -16,6 +16,7 @@ export function DesktopNav() {
     { href: "/relatorios", label: t("navReports"), icon: BarChart3 },
     { href: "/relatorio-diario", label: t("navDailyReport"), icon: CalendarCheck },
     { href: "/assistente", label: t("navAssistant"), icon: Bot },
+    { href: "/configuracoes", label: t("navSettings"), icon: Settings },
   ];
 
   return (
@@ -51,10 +52,11 @@ export function MobileNav() {
     { href: "/relatorios", label: t("navReports"), icon: BarChart3 },
     { href: "/relatorio-diario", label: t("navDailyReport"), icon: CalendarCheck },
     { href: "/assistente", label: t("navAssistant"), icon: Bot },
+    { href: "/configuracoes", label: t("navSettings"), icon: Settings },
   ];
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-border bg-card/95 px-2 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-1px_6px_rgba(0,0,0,.25)] backdrop-blur-xl md:hidden">
+    <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border bg-card/95 px-2 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-1px_6px_rgba(0,0,0,.25)] backdrop-blur-xl md:hidden">
       {navigation.map((item) => {
         const active = pathname === item.href;
         const Icon = item.icon;

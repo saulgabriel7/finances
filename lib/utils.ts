@@ -17,9 +17,9 @@ export function monthKey(date = new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-01`;
 }
 
-export function monthLabel(value: string, short = false) {
+export function monthLabel(value: string, short = false, locale = "pt-BR") {
   const [year, month] = value.split("-").map(Number);
-  return new Intl.DateTimeFormat("pt-BR", {
+  return new Intl.DateTimeFormat(locale, {
     month: short ? "short" : "long",
     year: short ? undefined : "numeric",
     timeZone: "UTC",
@@ -50,4 +50,12 @@ export function parseDecimalInput(value: FormDataEntryValue | string | null) {
   if (!clean) return 0;
   const normalized = clean.includes(",") ? clean.replace(/\./g, "").replace(",", ".") : clean;
   return Number(normalized);
+}
+
+export function calendarDaysUntil(dateValue: string, now = new Date()) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateValue);
+  if (!match) return null;
+  const target = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((target - today) / 86_400_000);
 }

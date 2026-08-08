@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatCurrencyValue, type ExchangeRatesMap } from "@/lib/currency";
+import { convertFromBRL, formatCurrencyValue, type ExchangeRatesMap } from "@/lib/currency";
 import type { FinancialSnapshot } from "@/lib/types";
 import { toNumber } from "@/lib/utils";
 
@@ -22,6 +22,48 @@ type ReportsViewClientProps = {
   initialDateFrom?: string;
   initialDateTo?: string;
 };
+
+function localDateKey(date = new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function reportRange(period: string, customFrom: string, customTo: string, currentMonth: string) {
+  const today = new Date();
+  const todayKey = localDateKey(today);
+  if (period === "diario") return { from: todayKey, to: todayKey };
+  if (period === "semanal") {
+    const monday = new Date(today);
+    const weekday = monday.getDay() || 7;
+    monday.setDate(monday.getDate() - weekday + 1);
+    return { from: localDateKey(monday), to: todayKey };
+  }
+  if (period === "personalizado" && /^\d{4}-\d{2}-\d{2}$/.test(customFrom) && /^\d{4}-\d{2}-\d{2}$/.test(customTo)) {
+    return customFrom <= customTo ? { from: customFrom, to: customTo } : { from: customTo, to: customFrom };
+  }
+  const month = currentMonth.slice(0, 7);
+  const [year, value] = month.split("-").map(Number);
+  const lastDay = new Date(year, value, 0).getDate();
+  return { from: `${month}-01`, to: `${month}-${String(lastDay).padStart(2, "0")}` };
+}
+
+function monthsInRange(from: string, to: string) {
+  const result: string[] = [];
+  const [fromYear, fromMonth] = from.split("-").map(Number);
+  const [toYear, toMonth] = to.split("-").map(Number);
+  const cursor = new Date(Date.UTC(fromYear, fromMonth - 1, 1));
+  const end = Date.UTC(toYear, toMonth - 1, 1);
+  while (cursor.getTime() <= end && result.length < 120) {
+    result.push(`${cursor.getUTCFullYear()}-${String(cursor.getUTCMonth() + 1).padStart(2, "0")}`);
+    cursor.setUTCMonth(cursor.getUTCMonth() + 1);
+  }
+  return result;
+}
+
+function occurrenceDate(month: string, dueDay: number | null) {
+  const [year, value] = month.split("-").map(Number);
+  const lastDay = new Date(year, value, 0).getDate();
+  return `${month}-${String(Math.min(lastDay, Math.max(1, dueDay ?? 1))).padStart(2, "0")}`;
+}
 
 export function ReportsViewClient({
   snapshot,
@@ -43,48 +85,57 @@ export function ReportsViewClient({
 
   // Filtra e compila transações por período
   const filteredData = useMemo(() => {
-    // Lista unificada de entradas e despesas
-    const allItems: Array<{
+    const range = reportRange(period, dateFrom, dateTo, snapshot.currentMonth);
+    type ReportItem = {
       id: string;
       tipo: "entrada" | "recorrente" | "parcelada" | "avulsa";
       nome: string;
       valor: number;
       categoria: string;
       data: string;
-    }> = [
+    };
+    const months = monthsInRange(range.from, range.to);
+    const recurringItems: ReportItem[] = snapshot.recurring.flatMap((item) => months
+      .filter((month) => item.ativa && item.inicio_em.slice(0, 7) <= month)
+      .map((month) => ({
+        id: `${item.id}:${month}`,
+        tipo: "recorrente" as const,
+        nome: item.nome,
+        valor: toNumber(item.valor_mensal),
+        categoria: item.categoria,
+        data: occurrenceDate(month, item.dia_vencimento),
+      })));
+    const installmentItems: ReportItem[] = snapshot.installments.flatMap((item) => months
+      .filter((month) => item.mes_inicio.slice(0, 7) <= month && item.mes_fim.slice(0, 7) >= month)
+      .map((month) => ({
+        id: `${item.id}:${month}`,
+        tipo: "parcelada" as const,
+        nome: item.nome,
+        valor: toNumber(item.valor_mensal),
+        categoria: item.categoria,
+        data: occurrenceDate(month, item.dia_vencimento),
+      })));
+
+    const allItems: ReportItem[] = [
       ...snapshot.incomes.map((item) => ({
         id: item.id,
         tipo: "entrada" as const,
         nome: item.nome,
         valor: toNumber(item.valor),
         categoria: "Entrada / Oferta",
-        data: item.mes_referencia,
+        data: item.data_lancamento || item.mes_referencia,
       })),
-      ...snapshot.recurring.map((item) => ({
-        id: item.id,
-        tipo: "recorrente" as const,
-        nome: item.nome,
-        valor: toNumber(item.valor_mensal),
-        categoria: item.categoria,
-        data: snapshot.currentMonth,
-      })),
-      ...snapshot.installments.map((item) => ({
-        id: item.id,
-        tipo: "parcelada" as const,
-        nome: item.nome,
-        valor: toNumber(item.valor_mensal),
-        categoria: item.categoria,
-        data: snapshot.currentMonth,
-      })),
+      ...recurringItems,
+      ...installmentItems,
       ...snapshot.oneOffs.map((item) => ({
         id: item.id,
         tipo: "avulsa" as const,
         nome: item.nome,
         valor: toNumber(item.valor),
         categoria: item.categoria,
-        data: item.mes_referencia,
+        data: item.data_lancamento || item.mes_referencia,
       })),
-    ];
+    ].filter((item) => item.data >= range.from && item.data <= range.to);
 
     // Aplica filtro de tipo
     let items = allItems;
@@ -110,7 +161,7 @@ export function ReportsViewClient({
       totalSaidas,
       saldoPeriodo,
     };
-  }, [snapshot, typeFilter]);
+  }, [dateFrom, dateTo, period, snapshot, typeFilter]);
 
   // Dados para o gráfico
   const chartData = useMemo(() => {
@@ -130,14 +181,14 @@ export function ReportsViewClient({
           tipoRelatorio: "financeiro",
           periodo: period,
           moeda: currency,
-          totalEntradas: filteredData.totalEntradas,
-          totalSaidas: filteredData.totalSaidas,
-          saldoPeriodo: filteredData.saldoPeriodo,
+          totalEntradas: convertFromBRL(filteredData.totalEntradas, currency, rates),
+          totalSaidas: convertFromBRL(filteredData.totalSaidas, currency, rates),
+          saldoPeriodo: convertFromBRL(filteredData.saldoPeriodo, currency, rates),
           itens: filteredData.items.map((i) => ({
             nome: i.nome,
             tipo: i.tipo,
             categoria: i.categoria,
-            valor: i.valor,
+            valor: convertFromBRL(i.valor, currency, rates),
           })),
         }),
       });

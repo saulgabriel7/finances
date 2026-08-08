@@ -17,6 +17,7 @@ O sistema organiza o processo de captação de recursos (*"restauração materia
 
   - Exibe os valores na **moeda local do país de missão** (ex: `XCD`, `DOP`, `EUR`, `USD`, etc.) e a conversão equivalente em **Reais (R$)** em tempo real.
   - Recálculo dinâmico da meta individual e do orçamento total da equipe.
+  - Metas pessoais independentes por integrante, com cálculo por período ou valor total, reserva atual, percentual e tendência desde a última atualização.
   
 - **Aviso de Passagem de Volta ao Brasil**:
 
@@ -33,7 +34,8 @@ O sistema organiza o processo de captação de recursos (*"restauração materia
   
 - **Assistente Virtual de IA (Groq / Llama 3.3 70B com Function Calling)**:
 
-  - Chatbot em português capaz de responder dúvidas, registrar lançamentos informados em linguagem natural, consultar metas e preencher relatórios.
+  - Chat flutuante disponível em todas as telas autenticadas, com histórico, renomeação de conversas e respostas no idioma selecionado.
+  - Registra lançamentos, consulta metas, preenche relatórios e atualiza reservas individuais por linguagem natural.
   
 - **Exportação de Relatórios em PDF**:
 
@@ -45,6 +47,7 @@ O sistema organiza o processo de captação de recursos (*"restauração materia
 - **`/relatorios` — Relatórios Financeiros**: Filtros por período (diário, semanal, mensal, personalizado) com gráfico comparativo e exportação em PDF.
 - **`/relatorio-diario` — Relatório Diário**: Formulário para registro de atividades voluntárias de testemunho.
 - **`/assistente` — Assistente de IA**: Chatbot estilo ChatGPT com histórico de múltiplas conversas agrupadas por data na barra lateral.
+- **`/configuracoes` — Perfil, Equipe e Metas**: Edição de dados pessoais/da equipe e acompanhamento da preparação financeira individual.
 
 
 ## 💻 Stack Tecnológica
@@ -95,6 +98,8 @@ As migrações SQL estão localizadas na pasta `supabase/migrations/`:
 4. `conversas_chat` & `mensagens_chat`: Sessões e mensagens do assistente virtual de IA.
 5. `perfis`: Perfil do usuário com onboarding e preferência de idioma (`idioma`).
 6. `receitas`, `gastos_avulsos`, `despesas_recorrentes`: Transações financeiras da missão.
+7. `metas_integrantes`: Metas financeiras pessoais, reserva atual e tendência por integrante.
+8. `historico_reservas_integrantes`: Histórico das alterações de reserva de cada meta.
 
 ## 🧪 Verificação de Código
 

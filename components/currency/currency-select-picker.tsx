@@ -63,7 +63,7 @@ export function CurrencySelectPicker({
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="flex h-10 w-full sm:w-auto cursor-pointer items-center justify-between gap-2.5 rounded-xl border border-border bg-card/90 px-3 py-2 text-left shadow-xs backdrop-blur-sm transition-all hover:border-primary/40 hover:bg-card focus:outline-none focus:ring-2 focus:ring-primary/20"
+        className="flex h-10 w-full sm:w-auto cursor-pointer items-center justify-between gap-2.5 rounded-xl border border-border bg-card/90 px-3 py-2 text-left shadow-xs backdrop-blur-sm transition-[border-color,background-color,box-shadow] hover:border-primary/40 hover:bg-card focus:outline-none focus:ring-2 focus:ring-primary/20"
       >
         <div className="flex items-center gap-2 min-w-0 pointer-events-none">
           <span className="text-base leading-none">{currentCurrency.flag}</span>

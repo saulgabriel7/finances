@@ -93,7 +93,7 @@ export function CountrySelectPicker({
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="flex h-12 w-full cursor-pointer items-center justify-between rounded-xl border border-border bg-card/80 px-3.5 py-2 text-left shadow-xs backdrop-blur-sm transition-all hover:border-primary/40 hover:bg-card focus:outline-none focus:ring-2 focus:ring-primary/20"
+        className="flex h-12 w-full cursor-pointer items-center justify-between rounded-xl border border-border bg-card/80 px-3.5 py-2 text-left shadow-xs backdrop-blur-sm transition-[border-color,background-color,box-shadow] hover:border-primary/40 hover:bg-card focus:outline-none focus:ring-2 focus:ring-primary/20"
       >
         <div className="flex items-center gap-3 min-w-0 pointer-events-none">
           <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent text-lg shadow-xs">

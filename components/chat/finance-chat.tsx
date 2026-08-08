@@ -8,16 +8,17 @@ import { useToast } from "@/components/ui/toaster";
 import { ChatSidebar, type ConversaItem } from "@/components/chat/chat-sidebar";
 import type { ChatMessage } from "@/lib/chat";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/lib/i18n/context";
+import type { TranslationFunction } from "@/lib/i18n/context";
 
-const suggestions = [
-  "Quero preencher o relatório diário de testemunho de hoje",
-  "Qual é o saldo atual da nossa equipe de missão?",
-  "Gastei R$ 150 em combustível para a equipe hoje",
-  "Gerar relatório financeiro em PDF deste mês",
-];
-
-const dayFormatter = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "long", year: "numeric" });
-const timeFormatter = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
+function useSuggestions(t: TranslationFunction) {
+  return [
+    t("suggestionDailyReport"),
+    t("suggestionBalanceQuery"),
+    t("suggestionExpenseLogging"),
+    t("suggestionFinancialReport"),
+  ];
+}
 
 function dayKey(value: string) {
   const date = new Date(value);
@@ -33,6 +34,13 @@ export function FinanceChat({
   initialActiveId: string | null;
   initialMessages: ChatMessage[];
 }) {
+  const { t, lang } = useTranslation();
+  const suggestions = useSuggestions(t);
+
+  // Formatações sensíveis a idioma
+  const dayFormatter = new Intl.DateTimeFormat(lang === "pt" ? "pt-BR" : lang, { day: "2-digit", month: "long", year: "numeric" });
+  const timeFormatter = new Intl.DateTimeFormat(lang === "pt" ? "pt-BR" : lang, { hour: "2-digit", minute: "2-digit" });
+
   const [conversas, setConversas] = useState<ConversaItem[]>(initialConversas);
   const [activeConversaId, setActiveConversaId] = useState<string | null>(initialActiveId);
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
@@ -73,7 +81,7 @@ export function FinanceChat({
         setMessages(data.messages);
       }
     } catch {
-      toast({ title: "Erro ao carregar conversa", description: "Tente novamente em instantes.", variant: "error" });
+      toast({ title: t("chatErrorLoadingHistory"), description: t("chatErrorLoadingHistoryDesc"), variant: "error" });
     } finally {
       setLoadingHistory(false);
     }
@@ -85,7 +93,7 @@ export function FinanceChat({
       const res = await fetch("/api/chat/conversas", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ titulo: "Nova conversa" }),
+        body: JSON.stringify({ titulo: t("chatNewConversation") }),
       });
       const data = await res.json();
       if (res.ok && data.conversa) {
@@ -101,6 +109,7 @@ export function FinanceChat({
 
   // Excluir conversa
   async function handleDeleteConversa(id: string) {
+    if (!window.confirm(t("chatConfirmDelete"))) return;
     try {
       const res = await fetch(`/api/chat/conversas?id=${id}`, { method: "DELETE" });
       if (res.ok) {
@@ -113,10 +122,28 @@ export function FinanceChat({
             handleNewConversa();
           }
         }
-        toast({ title: "Conversa excluída" });
+        toast({ title: t("chatConversationDeleted") });
       }
     } catch {
-      toast({ title: "Erro ao excluir conversa", variant: "error" });
+      toast({ title: t("chatErrorDeletingConversation"), variant: "error" });
+    }
+  }
+
+  async function handleRenameConversa(id: string, currentTitle: string) {
+    const titulo = window.prompt(t("chatRenamePrompt"), currentTitle)?.trim();
+    if (!titulo || titulo === currentTitle) return;
+    try {
+      const res = await fetch("/api/chat/conversas", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, titulo }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.conversa) throw new Error(data.error);
+      setConversas((current) => current.map((conversation) => conversation.id === id ? data.conversa : conversation));
+      toast({ title: t("chatConversationRenamed"), variant: "success" });
+    } catch {
+      toast({ title: t("chatErrorRenamingConversation"), variant: "error" });
     }
   }
 
@@ -142,7 +169,7 @@ export function FinanceChat({
       const fallbackAssistant: ChatMessage = {
         id: `local-${crypto.randomUUID()}`,
         role: "assistant",
-        content: response.ok ? data.answer : data.error || "Não consegui responder agora.",
+        content: response.ok ? data.answer : data.error || t("chatFailedToAnswer"),
         createdAt: new Date().toISOString(),
       };
 
@@ -159,13 +186,13 @@ export function FinanceChat({
       refreshConversas();
 
       if (!response.ok) {
-        toast({ title: "Assistente indisponível", description: data.error || "Tente novamente em alguns instantes.", variant: "error" });
+        toast({ title: t("chatAssistantUnavailable"), description: data.error || t("chatAssistantUnavailableDesc"), variant: "error" });
       } else if (data.transactionCreated) {
-        toast({ title: "Despesa registrada", description: "O lançamento e os relatórios foram atualizados automaticamente.", variant: "success" });
+        toast({ title: t("chatExpenseRecorded"), description: t("chatExpenseRecordedDesc"), variant: "success" });
       }
     } catch {
-      setMessages((current) => [...current, { id: `local-${crypto.randomUUID()}`, role: "assistant", content: "A conexão falhou. Tente novamente em instantes.", createdAt: new Date().toISOString() }]);
-      toast({ title: "Falha de conexão", description: "Não foi possível falar com o assistente agora.", variant: "error" });
+      setMessages((current) => [...current, { id: `local-${crypto.randomUUID()}`, role: "assistant", content: t("chatConnectionFallback"), createdAt: new Date().toISOString() }]);
+      toast({ title: t("chatConnectionFailed"), description: t("chatConnectionFailedDesc"), variant: "error" });
     } finally {
       setPending(false);
     }
@@ -180,6 +207,7 @@ export function FinanceChat({
         onSelectConversa={selectConversa}
         onNewConversa={handleNewConversa}
         onDeleteConversa={handleDeleteConversa}
+        onRenameConversa={handleRenameConversa}
         isOpenMobile={isSidebarOpenMobile}
         onCloseMobile={() => setIsSidebarOpenMobile(false)}
       />
@@ -193,7 +221,7 @@ export function FinanceChat({
               type="button"
               onClick={() => setIsSidebarOpenMobile(true)}
               className="p-1.5 text-muted-foreground hover:text-foreground md:hidden cursor-pointer rounded-lg hover:bg-accent"
-              title="Abrir histórico de conversas"
+              aria-label={t("chatOpenHistory")}
             >
               <PanelLeftOpen className="size-5" />
             </button>
@@ -202,16 +230,16 @@ export function FinanceChat({
               <Bot className="size-5" />
             </span>
             <div>
-              <p className="text-sm font-semibold">Assistente de IA Fechou!</p>
+              <p className="text-sm font-semibold">{t("chatAssistantTitle")}</p>
               <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                <span className="size-1.5 rounded-full bg-positive" /> Groq Llama 3.3 · Conectado à equipe
+                <span className="size-1.5 rounded-full bg-positive" /> {t("chatConnectedTeam")}
               </p>
             </div>
           </div>
 
           <div className="hidden items-center gap-4 text-[11px] text-muted-foreground sm:flex">
-            <span className="flex items-center gap-1.5"><CloudCheck className="size-3.5" /> Histórico salvo</span>
-            <span className="flex items-center gap-1.5"><LockKeyhole className="size-3.5" /> Privado da equipe</span>
+            <span className="flex items-center gap-1.5"><CloudCheck className="size-3.5" /> {t("chatHistorySaved")}</span>
+            <span className="flex items-center gap-1.5"><LockKeyhole className="size-3.5" /> {t("chatTeamPrivate")}</span>
           </div>
         </header>
 
@@ -228,9 +256,9 @@ export function FinanceChat({
               <span className="grid size-14 place-items-center rounded-2xl bg-primary/15 text-primary border border-primary/25 shadow-md">
                 <Sparkles className="size-7" />
               </span>
-              <h2 className="mt-6 text-2xl font-bold tracking-tight">Como posso ajudar a equipe de missão hoje?</h2>
+              <h2 className="mt-6 text-2xl font-bold tracking-tight">{t("chatHowCanHelp")}</h2>
               <p className="mt-2 text-sm text-muted-foreground max-w-md">
-                Posso registrar despesas da viagem, consultar saldos na moeda local, ajudar a preencher o relatório diário de testemunho ou gerar PDFs.
+                {t("chatDescription")}
               </p>
 
               {/* Suggestions Grid */}
@@ -240,10 +268,10 @@ export function FinanceChat({
                     key={suggestion}
                     type="button"
                     onClick={() => send(undefined, suggestion)}
-                    className="flex flex-col justify-between rounded-xl border border-border/60 bg-card/40 p-4 text-xs text-foreground transition-all hover:border-primary/50 hover:bg-card/70 hover:shadow-xs cursor-pointer group"
+                    className="group flex cursor-pointer flex-col justify-between rounded-xl border border-border/60 bg-card/40 p-4 text-xs text-foreground transition-[border-color,background-color,box-shadow] hover:border-primary/50 hover:bg-card/70 hover:shadow-xs"
                   >
                     <span className="font-medium text-foreground/90 group-hover:text-primary transition-colors">{suggestion}</span>
-                    <span className="mt-2 text-[10px] text-muted-foreground">Clique para enviar →</span>
+                    <span className="mt-2 text-[10px] text-muted-foreground">{t("chatClickToSend")}</span>
                   </button>
                 ))}
               </div>
@@ -320,14 +348,14 @@ export function FinanceChat({
               }}
               rows={1}
               maxLength={2000}
-              placeholder="Pergunte ou diga: gastei 100 com transporte da equipe..."
+              placeholder={t("chatPlaceholder")}
               className="max-h-32 min-h-10 flex-1 resize-none bg-transparent px-2.5 py-1.5 text-sm outline-none placeholder:text-muted-foreground/70"
             />
-            <Button type="submit" size="icon" className="shrink-0 rounded-xl cursor-pointer" disabled={!value.trim() || pending} aria-label="Enviar mensagem">
+            <Button type="submit" size="icon" className="shrink-0 rounded-xl cursor-pointer" disabled={!value.trim() || pending} aria-label={t("chatSendAriaLabel")}>
               <ArrowUp className="size-4" />
             </Button>
           </form>
-          <p className="mt-2 text-center text-[10px] text-muted-foreground/70">A IA pode errar. Confirme os valores antes de tomar decisões financeiras.</p>
+          <p className="mt-2 text-center text-[10px] text-muted-foreground/70">{t("chatDisclaimer")}</p>
         </div>
       </div>
     </div>

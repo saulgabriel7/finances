@@ -104,7 +104,7 @@ export function EmailAuthForm({ disabled = false }: { disabled?: boolean }) {
             setSuccess(null);
           }}
           className={cn(
-            "flex items-center justify-center gap-2 rounded-xl py-2.5 transition-all duration-200 cursor-pointer",
+            "flex cursor-pointer items-center justify-center gap-2 rounded-xl py-2.5 transition-[background-color,color,box-shadow] duration-200",
             mode === "login"
               ? "bg-primary text-primary-foreground shadow-md shadow-primary/25"
               : "hover:bg-accent hover:text-foreground",
@@ -121,7 +121,7 @@ export function EmailAuthForm({ disabled = false }: { disabled?: boolean }) {
             setSuccess(null);
           }}
           className={cn(
-            "flex items-center justify-center gap-2 rounded-xl py-2.5 transition-all duration-200 cursor-pointer",
+            "flex cursor-pointer items-center justify-center gap-2 rounded-xl py-2.5 transition-[background-color,color,box-shadow] duration-200",
             mode === "register"
               ? "bg-primary text-primary-foreground shadow-md shadow-primary/25"
               : "hover:bg-accent hover:text-foreground",
