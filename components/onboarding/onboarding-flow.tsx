@@ -297,7 +297,7 @@ export function OnboardingFlow({ firstName }: { firstName: string }) {
                             type="button"
                             onClick={() => removeMember(idx)}
                             className="rounded-md p-2 text-muted-foreground hover:bg-destructive/10 hover:text-negative cursor-pointer transition-colors"
-                            title="Remover integrante"
+                            aria-label={`Remover integrante ${idx + 1}`}
                           >
                             <Trash2 className="size-4" />
                           </button>
@@ -492,7 +492,7 @@ export function OnboardingFlow({ firstName }: { firstName: string }) {
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Gasto {idx + 1}</span>
                       {expenses.length > 1 && (
-                        <button type="button" onClick={() => removeExpense(expense.id)} className="rounded-md p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-negative cursor-pointer transition-colors">
+                        <button type="button" onClick={() => removeExpense(expense.id)} className="rounded-md p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-negative cursor-pointer transition-colors" aria-label={`Remover gasto ${idx + 1}`}>
                           <Trash2 className="size-4" />
                         </button>
                       )}

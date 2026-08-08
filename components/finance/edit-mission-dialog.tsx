@@ -186,7 +186,7 @@ export function EditMissionDialog({
                   type="checkbox"
                   checked={returnTicketPaid}
                   onChange={(e) => setReturnTicketPaid(e.target.checked)}
-                  className="rounded border-amber-500/50 text-amber-500"
+                  className="cursor-pointer rounded border-amber-500/50 text-amber-500"
                 />
                 Já está paga
               </label>

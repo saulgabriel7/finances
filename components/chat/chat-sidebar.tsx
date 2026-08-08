@@ -84,7 +84,7 @@ export function ChatSidebar({
   return (
     <aside
       className={cn(
-        "flex h-full w-72 flex-col border-r border-border/40 bg-card/30 backdrop-blur-xl transition-all duration-200 shrink-0",
+        "flex h-full w-72 shrink-0 flex-col border-r border-border/40 bg-card/30 backdrop-blur-xl transition-[transform,box-shadow] duration-200",
         "fixed top-0 bottom-20 left-0 z-40 md:relative md:inset-y-0 md:bottom-0",
         isOpenMobile ? "translate-x-0 shadow-2xl" : "-translate-x-full md:translate-x-0",
       )}

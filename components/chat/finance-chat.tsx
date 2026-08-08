@@ -268,7 +268,7 @@ export function FinanceChat({
                     key={suggestion}
                     type="button"
                     onClick={() => send(undefined, suggestion)}
-                    className="flex flex-col justify-between rounded-xl border border-border/60 bg-card/40 p-4 text-xs text-foreground transition-all hover:border-primary/50 hover:bg-card/70 hover:shadow-xs cursor-pointer group"
+                    className="group flex cursor-pointer flex-col justify-between rounded-xl border border-border/60 bg-card/40 p-4 text-xs text-foreground transition-[border-color,background-color,box-shadow] hover:border-primary/50 hover:bg-card/70 hover:shadow-xs"
                   >
                     <span className="font-medium text-foreground/90 group-hover:text-primary transition-colors">{suggestion}</span>
                     <span className="mt-2 text-[10px] text-muted-foreground">{t("chatClickToSend")}</span>

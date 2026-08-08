@@ -62,8 +62,9 @@ function GoalDialog({ integrantes }: { integrantes: IntegranteEquipe[] }) {
   useEffect(() => {
     if (state.success) {
       toast({ title: state.success, variant: "success" });
-      setOpen(false);
+      const timer = window.setTimeout(() => setOpen(false), 0);
       router.refresh();
+      return () => window.clearTimeout(timer);
     } else if (state.error) {
       toast({ title: "Não foi possível salvar", description: state.error, variant: "error" });
     }

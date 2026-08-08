@@ -226,7 +226,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               </div>
               <div className="h-3.5 w-full overflow-hidden rounded-full bg-accent/60 p-0.5 border border-border/60">
                 <div
-                  className="h-full rounded-full bg-linear-to-r from-primary to-positive transition-all duration-500"
+                  className="h-full rounded-full bg-linear-to-r from-primary to-positive transition-[width] duration-500"
                   style={{ width: `${progressPercent}%` }}
                 />
               </div>
