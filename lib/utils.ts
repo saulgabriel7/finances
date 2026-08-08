@@ -17,9 +17,9 @@ export function monthKey(date = new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-01`;
 }
 
-export function monthLabel(value: string, short = false) {
+export function monthLabel(value: string, short = false, locale = "pt-BR") {
   const [year, month] = value.split("-").map(Number);
-  return new Intl.DateTimeFormat("pt-BR", {
+  return new Intl.DateTimeFormat(locale, {
     month: short ? "short" : "long",
     year: short ? undefined : "numeric",
     timeZone: "UTC",

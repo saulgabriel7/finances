@@ -117,18 +117,18 @@ export function convertToBRL(amount: number, sourceCurrency: string, rates: Exch
 /**
  * Formata um valor numérico na moeda especificada.
  */
-export function formatCurrencyValue(amountInBRL: number, targetCurrency: string, rates: ExchangeRatesMap): string {
+export function formatCurrencyValue(amountInBRL: number, targetCurrency: string, rates: ExchangeRatesMap, locale = "pt-BR"): string {
   const currencyCode = targetCurrency.toUpperCase();
   const convertedAmount = convertFromBRL(amountInBRL, currencyCode, rates);
 
   try {
-    return new Intl.NumberFormat("pt-BR", {
+    return new Intl.NumberFormat(locale, {
       style: "currency",
       currency: currencyCode,
       maximumFractionDigits: currencyCode === "JPY" || currencyCode === "PYG" || currencyCode === "CLP" ? 0 : 2,
     }).format(convertedAmount);
   } catch {
     const symbol = supportedCurrencies.find((c) => c.code === currencyCode)?.symbol ?? currencyCode;
-    return `${symbol} ${convertedAmount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    return `${symbol} ${convertedAmount.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   }
 }
