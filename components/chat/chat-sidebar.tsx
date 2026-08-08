@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { MessageSquare, Plus, Search, Trash2, PanelLeftClose } from "lucide-react";
+import { MessageSquare, PanelLeftClose, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -20,6 +20,7 @@ export function ChatSidebar({
   onSelectConversa,
   onNewConversa,
   onDeleteConversa,
+  onRenameConversa,
   isOpenMobile,
   onCloseMobile,
 }: {
@@ -28,6 +29,7 @@ export function ChatSidebar({
   onSelectConversa: (id: string) => void;
   onNewConversa: () => void;
   onDeleteConversa: (id: string) => void;
+  onRenameConversa: (id: string, currentTitle: string) => void;
   isOpenMobile?: boolean;
   onCloseMobile?: () => void;
 }) {
@@ -144,7 +146,7 @@ export function ChatSidebar({
                     <button
                     type="button"
                     className={cn(
-                      "flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 pr-10 text-left text-xs transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                      "flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 pr-16 text-left text-xs transition-colors focus-visible:ring-2 focus-visible:ring-ring",
                       isActive
                         ? "bg-primary/15 border border-primary/25 text-foreground font-semibold shadow-xs"
                         : "hover:bg-accent/50 text-muted-foreground hover:text-foreground border border-transparent",
@@ -159,6 +161,14 @@ export function ChatSidebar({
                       <span className="truncate">{item.titulo || t("chatUntitled")}</span>
                     </div>
 
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onRenameConversa(item.id, item.titulo)}
+                      className="absolute right-8 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-accent hover:text-foreground focus:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100"
+                      aria-label={`${t("chatRenameConversation")}: ${item.titulo || t("chatUntitled")}`}
+                    >
+                      <Pencil className="size-3.5" />
                     </button>
                     <button
                       type="button"

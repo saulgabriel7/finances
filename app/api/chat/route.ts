@@ -96,12 +96,20 @@ export async function GET(request: Request) {
     return NextResponse.json({ messages: [], conversaId: null });
   }
 
+  const { data: ownedConversation } = await supabase
+    .from("conversas_chat")
+    .select("id")
+    .eq("id", targetConversaId)
+    .eq("user_id", authorized.user.id)
+    .maybeSingle();
+  if (!ownedConversation) return NextResponse.json({ error: "Conversa não encontrada." }, { status: 404 });
+
   const { data, error } = await supabase
     .from("mensagens_chat")
     .select("id,role,conteudo,created_at")
     .eq("user_id", authorized.user.id)
     .eq("conversa_id", targetConversaId)
-    .order("created_at", { ascending: true })
+    .order("created_at", { ascending: false })
     .limit(historyPageSize);
 
   if (error) {
@@ -109,7 +117,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Não foi possível carregar as mensagens anteriores." }, { status: 500 });
   }
 
-  const rows = (data ?? []) as ChatMessageRow[];
+  const rows = ((data ?? []) as ChatMessageRow[]).reverse();
   return NextResponse.json({
     conversaId: targetConversaId,
     messages: rows.map(toChatMessage),
@@ -146,6 +154,14 @@ export async function POST(request: Request) {
     if (newConv) conversaId = newConv.id;
   }
 
+  const { data: ownedConversation } = await supabase
+    .from("conversas_chat")
+    .select("id")
+    .eq("id", conversaId)
+    .eq("user_id", authorized.user.id)
+    .maybeSingle();
+  if (!ownedConversation) return NextResponse.json({ error: "Conversa não encontrada." }, { status: 404 });
+
   if (!conversaId) {
     return NextResponse.json({ error: "Não foi possível identificar a conversa." }, { status: 500 });
   }
@@ -154,12 +170,13 @@ export async function POST(request: Request) {
   const { count } = await supabase
     .from("mensagens_chat")
     .select("id", { count: "exact", head: true })
+    .eq("user_id", authorized.user.id)
     .eq("conversa_id", conversaId);
 
   const isFirstMessage = count === 0;
 
   // Atualizar updated_at da conversa
-  await supabase.from("conversas_chat").update({ updated_at: new Date().toISOString() }).eq("id", conversaId);
+  await supabase.from("conversas_chat").update({ updated_at: new Date().toISOString() }).eq("id", conversaId).eq("user_id", authorized.user.id);
 
   const [snapshot, historyResult, voluntaryConfigResult, profileResult, equipe, integrantes, rates, memberGoals] = await Promise.all([
     getFinancialSnapshot(authorized.user.id),

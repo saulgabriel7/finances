@@ -109,6 +109,7 @@ export function FinanceChat({
 
   // Excluir conversa
   async function handleDeleteConversa(id: string) {
+    if (!window.confirm(t("chatConfirmDelete"))) return;
     try {
       const res = await fetch(`/api/chat/conversas?id=${id}`, { method: "DELETE" });
       if (res.ok) {
@@ -125,6 +126,24 @@ export function FinanceChat({
       }
     } catch {
       toast({ title: t("chatErrorDeletingConversation"), variant: "error" });
+    }
+  }
+
+  async function handleRenameConversa(id: string, currentTitle: string) {
+    const titulo = window.prompt(t("chatRenamePrompt"), currentTitle)?.trim();
+    if (!titulo || titulo === currentTitle) return;
+    try {
+      const res = await fetch("/api/chat/conversas", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, titulo }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.conversa) throw new Error(data.error);
+      setConversas((current) => current.map((conversation) => conversation.id === id ? data.conversa : conversation));
+      toast({ title: t("chatConversationRenamed"), variant: "success" });
+    } catch {
+      toast({ title: t("chatErrorRenamingConversation"), variant: "error" });
     }
   }
 
@@ -188,6 +207,7 @@ export function FinanceChat({
         onSelectConversa={selectConversa}
         onNewConversa={handleNewConversa}
         onDeleteConversa={handleDeleteConversa}
+        onRenameConversa={handleRenameConversa}
         isOpenMobile={isSidebarOpenMobile}
         onCloseMobile={() => setIsSidebarOpenMobile(false)}
       />

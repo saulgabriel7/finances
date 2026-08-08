@@ -10,6 +10,7 @@ import { TranslatedText } from "@/components/i18n/translated-text";
 import { requireAuthorizedUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { LanguageCode } from "@/lib/i18n/dictionaries";
+import { FloatingFinanceChat } from "@/components/chat/floating-finance-chat";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { name, user } = await requireAuthorizedUser();
@@ -61,6 +62,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <div className="min-h-[calc(100dvh-4rem)] pb-20 md:pb-0">{children}</div>
           </div>
           <MobileNav />
+          <FloatingFinanceChat />
         </div>
       </MoneyVisibilityProvider>
     </LanguageProvider>

@@ -53,6 +53,36 @@ export async function POST(request: Request) {
   return NextResponse.json({ conversa: data });
 }
 
+export async function PATCH(request: Request) {
+  const authorized = await getAuthorizedUser();
+  if (!authorized) {
+    return NextResponse.json({ error: "Sessão inválida ou acesso não autorizado." }, { status: 401 });
+  }
+
+  let body: { id?: unknown; titulo?: unknown };
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Dados inválidos." }, { status: 400 });
+  }
+
+  const id = typeof body.id === "string" ? body.id : "";
+  const titulo = typeof body.titulo === "string" ? body.titulo.trim().slice(0, 100) : "";
+  if (!id || !titulo) return NextResponse.json({ error: "Informe um título válido." }, { status: 400 });
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("conversas_chat")
+    .update({ titulo, updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("user_id", authorized.user.id)
+    .select("id,titulo,created_at,updated_at")
+    .maybeSingle();
+
+  if (error || !data) return NextResponse.json({ error: "Conversa não encontrada." }, { status: 404 });
+  return NextResponse.json({ conversa: data });
+}
+
 export async function DELETE(request: Request) {
   const authorized = await getAuthorizedUser();
   if (!authorized) {

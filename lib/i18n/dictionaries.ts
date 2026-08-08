@@ -130,6 +130,13 @@ export const dictionaries = {
     chatHistorySaved: "Histórico salvo",
     chatTeamPrivate: "Privado da equipe",
     chatConnectionFallback: "A conexão falhou. Tente novamente em instantes.",
+    chatRenameConversation: "Renomear conversa",
+    chatRenamePrompt: "Novo nome da conversa:",
+    chatConversationRenamed: "Conversa renomeada",
+    chatErrorRenamingConversation: "Erro ao renomear conversa",
+    chatConfirmDelete: "Excluir esta conversa e todas as mensagens dela?",
+    chatFloatingOpen: "Abrir assistente",
+    chatFloatingClose: "Fechar assistente",
   },
 
   en: {
@@ -232,6 +239,13 @@ export const dictionaries = {
     chatHistorySaved: "History saved",
     chatTeamPrivate: "Private to the team",
     chatConnectionFallback: "The connection failed. Try again in a moment.",
+    chatRenameConversation: "Rename conversation",
+    chatRenamePrompt: "New conversation name:",
+    chatConversationRenamed: "Conversation renamed",
+    chatErrorRenamingConversation: "Error renaming conversation",
+    chatConfirmDelete: "Delete this conversation and all its messages?",
+    chatFloatingOpen: "Open assistant",
+    chatFloatingClose: "Close assistant",
   },
 
   es: {
@@ -334,6 +348,13 @@ export const dictionaries = {
     chatHistorySaved: "Historial guardado",
     chatTeamPrivate: "Privado del equipo",
     chatConnectionFallback: "La conexión falló. Inténtalo de nuevo en un momento.",
+    chatRenameConversation: "Renombrar conversación",
+    chatRenamePrompt: "Nuevo nombre de la conversación:",
+    chatConversationRenamed: "Conversación renombrada",
+    chatErrorRenamingConversation: "Error al renombrar la conversación",
+    chatConfirmDelete: "¿Eliminar esta conversación y todos sus mensajes?",
+    chatFloatingOpen: "Abrir asistente",
+    chatFloatingClose: "Cerrar asistente",
   },
 
   ja: {
@@ -436,6 +457,13 @@ export const dictionaries = {
     chatHistorySaved: "履歴を保存済み",
     chatTeamPrivate: "チーム内限定",
     chatConnectionFallback: "接続に失敗しました。しばらくしてからもう一度お試しください。",
+    chatRenameConversation: "会話名を変更",
+    chatRenamePrompt: "新しい会話名:",
+    chatConversationRenamed: "会話名を変更しました",
+    chatErrorRenamingConversation: "会話名を変更できませんでした",
+    chatConfirmDelete: "この会話とすべてのメッセージを削除しますか？",
+    chatFloatingOpen: "アシスタントを開く",
+    chatFloatingClose: "アシスタントを閉じる",
   },
 
   ko: {
@@ -538,6 +566,13 @@ export const dictionaries = {
     chatHistorySaved: "기록 저장됨",
     chatTeamPrivate: "팀 전용",
     chatConnectionFallback: "연결에 실패했습니다. 잠시 후 다시 시도하세요.",
+    chatRenameConversation: "대화 이름 변경",
+    chatRenamePrompt: "새 대화 이름:",
+    chatConversationRenamed: "대화 이름을 변경했습니다",
+    chatErrorRenamingConversation: "대화 이름을 변경하지 못했습니다",
+    chatConfirmDelete: "이 대화와 모든 메시지를 삭제할까요?",
+    chatFloatingOpen: "어시스턴트 열기",
+    chatFloatingClose: "어시스턴트 닫기",
   },
 };
 
