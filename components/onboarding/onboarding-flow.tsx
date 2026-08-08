@@ -53,20 +53,20 @@ export function OnboardingFlow({ firstName }: { firstName: string }) {
   const { toast } = useToast();
 
   // Passo 1: Equipe & Integrantes
-  const [teamName, setTeamName] = useState("Equipe Granada");
-  const [countryDest, setCountryDest] = useState("Granada");
-  const [memberNames, setMemberNames] = useState<string[]>(["", ""]);
+  const [teamName, setTeamName] = useState("");
+  const [countryDest, setCountryDest] = useState("");
+  const [memberNames, setMemberNames] = useState<string[]>([""]);
 
   // Passo 2: Estadia, Duração & Passagem de Volta na Moeda Local do País de Missão
-  const [dailyCostPerPerson, setDailyCostPerPerson] = useState("30");
-  const [stayDays, setStayDays] = useState("120");
-  const [budgetCurrency, setBudgetCurrency] = useState("XCD");
+  const [dailyCostPerPerson, setDailyCostPerPerson] = useState("0");
+  const [stayDays, setStayDays] = useState("1");
+  const [budgetCurrency, setBudgetCurrency] = useState("BRL");
 
   const [arrivalDate, setArrivalDate] = useState(() => {
     return new Date().toISOString().slice(0, 10);
   });
 
-  const [returnTicketCostPerPersonLocal, setReturnTicketCostPerPersonLocal] = useState("2415");
+  const [returnTicketCostPerPersonLocal, setReturnTicketCostPerPersonLocal] = useState("0");
   const [returnTicketPaid, setReturnTicketPaid] = useState(false);
 
   // Data limite de retorno calculada automaticamente (Data Chegada + Dias da Missão)
@@ -261,7 +261,7 @@ export function OnboardingFlow({ firstName }: { firstName: string }) {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label className="font-semibold">Nome da Equipe</Label>
-                    <Input value={teamName} onChange={(e) => setTeamName(e.target.value)} placeholder="Ex.: Equipe Granada" />
+                    <Input value={teamName} onChange={(e) => setTeamName(e.target.value)} placeholder="Informe o nome da equipe" />
                   </div>
 
                   <div className="space-y-2">
@@ -341,11 +341,11 @@ export function OnboardingFlow({ firstName }: { firstName: string }) {
                           step="0.01"
                           value={dailyCostPerPerson}
                           onChange={(e) => setDailyCostPerPerson(e.target.value)}
-                          placeholder="Ex: 30"
+                          placeholder="0,00"
                         />
                       </div>
                       <p className="text-[11px] text-muted-foreground">
-                        Ex: {budgetCurrency} 30,00 por dia para cada integrante.
+                        Informe a diária na moeda selecionada para cada integrante.
                       </p>
                     </div>
 
@@ -357,7 +357,7 @@ export function OnboardingFlow({ firstName }: { firstName: string }) {
                         step="1"
                         value={stayDays}
                         onChange={(e) => setStayDays(e.target.value)}
-                        placeholder="Ex: 120"
+                        placeholder="1"
                       />
                       <p className="text-[11px] text-muted-foreground">Tempo total de permanência no país de destino.</p>
                     </div>

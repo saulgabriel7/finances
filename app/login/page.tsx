@@ -40,7 +40,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <Sparkles className="size-3.5 text-primary" /> HJ Team
           </div>
           <h1 className="max-w-xl text-4xl font-semibold leading-[1.08] tracking-[-0.045em] sm:text-6xl lg:text-7xl">
-            Organize-se para os 120 dias de Testemunho! 
+            Organize a jornada financeira da sua equipe.
           </h1>
           <p className="mt-6 max-w-lg text-base leading-7 text-muted-foreground sm:text-lg">
             Organize as contas, acompanhe o mês e projeta o saldo da sua equipe sem planilhas confusas. Tudo em um só lugar.

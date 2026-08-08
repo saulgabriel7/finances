@@ -24,7 +24,7 @@ const typeCopy: Record<FinancialType, { name: string; value: string; placeholder
   oneOff: { name: "Descrição do gasto da missão", value: "Valor (R$)", placeholder: "Ex.: Almoço da equipe de missão", submit: "Salvar gasto da equipe" },
   recurring: { name: "Qual despesa se repete todo mês?", value: "Valor por mês (R$)", placeholder: "Ex.: Aluguel da residência da missão", submit: "Salvar despesa recorrente" },
   income: { name: "Origem da doação / recurso", value: "Valor recebido (R$)", placeholder: "Ex.: Oferta / Doação para a missão", submit: "Salvar doação recebida" },
-  reserve: { name: "Nome do fundo / projeto", value: "Valor disponível (R$)", placeholder: "Ex.: Fundo Missão Granada 2026", submit: "Salvar fundo" },
+  reserve: { name: "Nome do fundo / projeto", value: "Valor disponível (R$)", placeholder: "Ex.: Fundo principal da equipe", submit: "Salvar fundo" },
 };
 
 const selectClassName = "h-11 w-full rounded-lg border border-input bg-background px-3 text-sm shadow-[inset_0_1px_2px_rgba(0,0,0,0.12)] outline-none transition focus:border-primary/70 focus:ring-2 focus:ring-primary/15";
@@ -32,7 +32,7 @@ const selectClassName = "h-11 w-full rounded-lg border border-input bg-backgroun
 export function QuickAddDialog() {
   const [open, setOpen] = useState(false);
   const [type, setType] = useState<FinancialType>("oneOff");
-  const [institution, setInstitution] = useState("Granada");
+  const [institution, setInstitution] = useState("");
   const [state, action, pending] = useActionState(addFinancialItem, {});
   const formRef = useRef<HTMLFormElement>(null);
   const lastStateRef = useRef(state);
@@ -51,7 +51,7 @@ export function QuickAddDialog() {
       window.setTimeout(() => {
         setOpen(false);
         setType("oneOff");
-        setInstitution("Granada");
+        setInstitution("");
       }, 0);
     }
   }, [state, toast]);
@@ -177,11 +177,11 @@ export function QuickAddDialog() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="quick-institution">País de Atuação</Label>
-                  <Input id="quick-institution" name="institution" list="quick-country-options" value={institution} onChange={(event) => setInstitution(event.target.value)} required placeholder="Ex.: Granada" />
+                  <Input id="quick-institution" name="institution" list="quick-country-options" value={institution} onChange={(event) => setInstitution(event.target.value)} required placeholder="Informe o país" />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="quick-product">Nome da Equipe <span className="font-normal text-muted-foreground">(opcional)</span></Label>
-                  <Input id="quick-product" name="product" placeholder="Ex.: Equipe Granada 2026" />
+                  <Input id="quick-product" name="product" placeholder="Ex.: Fundo de estadia" />
                 </div>
               </div>
               <datalist id="quick-country-options">{countrySuggestions.map((country) => <option key={country} value={country} />)}</datalist>

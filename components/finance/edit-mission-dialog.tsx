@@ -34,7 +34,7 @@ export function EditMissionDialog({
 
   const [dailyCostPerPerson, setDailyCostPerPerson] = useState(String(equipe?.diaria_por_pessoa ?? "0"));
   const [stayDays, setStayDays] = useState(String(equipe?.dias_estadia ?? "1"));
-  const [budgetCurrency, setBudgetCurrency] = useState(equipe?.moeda_estadia || "USD");
+  const [budgetCurrency, setBudgetCurrency] = useState(equipe?.moeda_estadia || "BRL");
 
   const [arrivalDate, setArrivalDate] = useState(
     equipe?.data_chegada || new Date().toISOString().slice(0, 10),
@@ -119,7 +119,7 @@ export function EditMissionDialog({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label>Nome da Equipe</Label>
-              <Input value={teamName} onChange={(e) => setTeamName(e.target.value)} placeholder="Ex.: Equipe Granada" />
+              <Input value={teamName} onChange={(e) => setTeamName(e.target.value)} placeholder="Informe o nome da equipe" />
             </div>
 
             <div className="space-y-2">
