@@ -119,6 +119,34 @@ export type IntegranteEquipe = {
   created_at: string;
 };
 
+export type MemberGoalCalculationType = "periodo" | "total";
+
+export type MemberFinancialGoal = {
+  id: string;
+  user_id: string;
+  integrante_id: string;
+  nome: string;
+  tipo_calculo: MemberGoalCalculationType;
+  valor_periodo: number | null;
+  quantidade_periodos: number | null;
+  unidade_periodo: string | null;
+  valor_total: number;
+  reserva_atual: number;
+  reserva_anterior: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type MemberGoalSummary = {
+  integrante: IntegranteEquipe;
+  metas: MemberFinancialGoal[];
+  metaTotal: number;
+  reservaTotal: number;
+  reservaAnteriorTotal: number;
+  percentual: number;
+  tendencia: "aumentou" | "diminuiu" | "igual";
+};
+
 // Módulo de Relatório Diário de Atividade Voluntária / Testemunho
 export type VoluntaryFieldType = "numeric" | "text" | "boolean";
 

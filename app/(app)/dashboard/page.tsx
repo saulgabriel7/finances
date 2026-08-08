@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, CalendarDays, CheckCircle2, ChevronRight, DollarSign, Plane, Sparkles, TrendingUp, Users, Wallet } from "lucide-react";
+import { ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, CheckCircle2, ChevronRight, DollarSign, Minus, Plane, Sparkles, Target, TrendingUp, Users, Wallet } from "lucide-react";
 import { CurrencySelector } from "@/components/currency/currency-selector";
 import { CountryFlagAvatar } from "@/components/finance/country-flag-avatar";
 import { EditMissionDialog } from "@/components/finance/edit-mission-dialog";
@@ -10,6 +10,7 @@ import { requireAuthorizedUser } from "@/lib/auth";
 import { formatCurrencyValue } from "@/lib/currency";
 import { getExchangeRates } from "@/lib/currency-server";
 import { getFinancialSnapshot } from "@/lib/finance";
+import { getMemberGoals, summarizeMemberGoals } from "@/lib/member-goals";
 import { getEquipeMissao, getIntegrantesEquipe } from "@/lib/team-server";
 import { monthKey, monthLabel } from "@/lib/utils";
 
@@ -25,26 +26,28 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const selectedMonth = /^\d{4}-\d{2}$/.test(query.mes ?? "") ? `${query.mes}-01` : monthKey();
   const currency = (query.moeda ?? "BRL").toUpperCase();
 
-  const [snapshot, rates, equipe, integrantes] = await Promise.all([
+  const [snapshot, rates, equipe, integrantes, memberGoals] = await Promise.all([
     getFinancialSnapshot(user.id, selectedMonth),
     getExchangeRates(),
     getEquipeMissao(user.id),
     getIntegrantesEquipe(user.id),
+    getMemberGoals(user.id),
   ]);
 
   const monthParam = (value: string) => value.slice(0, 7);
   const fmt = (amountInBRL: number) => formatCurrencyValue(amountInBRL, currency, rates);
 
   // Dados da Equipe & Metas Corretas por Integrante
-  const teamName = equipe?.nome_equipe || "Equipe Granada";
-  const countryDest = equipe?.pais_destino || "Granada";
+  const teamName = equipe?.nome_equipe || "Minha Equipe";
+  const countryDest = equipe?.pais_destino || "Não especificado";
   const memberCount = Math.max(1, integrantes.length);
-  const dailyCost = equipe?.diaria_por_pessoa || 30;
-  const stayDays = equipe?.dias_estadia || 120;
+  const dailyCost = equipe?.diaria_por_pessoa ?? 0;
+  const stayDays = equipe?.dias_estadia ?? 0;
   const stayCostPerPerson = dailyCost * stayDays;
-  const returnTicketPerPerson = equipe?.passagem_volta_paga ? 0 : equipe?.passagem_volta_por_pessoa || 0;
+  const returnTicketPerPerson = equipe?.passagem_volta_paga ? 0 : (equipe?.passagem_volta_por_pessoa ?? 0);
   const goalPerMember = stayCostPerPerson + returnTicketPerPerson;
   const totalTeamGoal = goalPerMember * memberCount;
+  const memberGoalSummaries = summarizeMemberGoals(integrantes, memberGoals);
 
   // Porcentagem do Saldo Atual em Relação ao Orçamento Total da Equipe
   const totalAvailableBrl = snapshot.totalAvailable;
@@ -291,6 +294,35 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </CardContent>
         </Card>
       </section>
+
+      {memberGoals.length > 0 && (
+        <section>
+          <Card className="shadow-xs">
+            <CardHeader className="flex-row items-start justify-between gap-4">
+              <div>
+                <CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" /> Preparação Financeira Individual</CardTitle>
+                <CardDescription className="mt-1">Reservas pessoais para custos da viagem, separadas do saldo operacional da equipe.</CardDescription>
+              </div>
+              <Link href="/configuracoes" className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-primary hover:underline">Gerenciar metas <ChevronRight className="size-3.5" /></Link>
+            </CardHeader>
+            <CardContent className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {memberGoalSummaries.map((summary) => (
+                <div key={summary.integrante.id} className="rounded-xl border border-border p-3.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0"><p className="truncate text-sm font-semibold">{summary.integrante.nome}</p><p className="text-xs text-muted-foreground">{summary.metas.length} meta(s)</p></div>
+                    <Badge className="border-primary/30 bg-primary/10 text-primary">{summary.percentual.toFixed(0)}%</Badge>
+                  </div>
+                  <div className="mt-3 h-2 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${summary.percentual}%` }} /></div>
+                  <div className="mt-2 flex items-center justify-between gap-2 text-xs">
+                    <span className="text-muted-foreground"><PrivateValue>{fmt(summary.reservaTotal)}</PrivateValue> de <PrivateValue>{fmt(summary.metaTotal)}</PrivateValue></span>
+                    {summary.tendencia === "aumentou" ? <span className="inline-flex items-center gap-0.5 text-positive"><ArrowUpRight className="size-3.5" /> subiu</span> : summary.tendencia === "diminuiu" ? <span className="inline-flex items-center gap-0.5 text-negative"><ArrowDownRight className="size-3.5" /> caiu</span> : <span className="inline-flex items-center gap-0.5 text-muted-foreground"><Minus className="size-3.5" /> igual</span>}
+                  </div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        </section>
+      )}
 
       {/* CARD DE RESUMO OPERACIONAL DA MISSÃO */}
       <section>

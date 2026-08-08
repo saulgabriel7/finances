@@ -24,22 +24,24 @@ export function EditMissionDialog({
   const [state, formAction, pending] = useActionState(updateEquipeMissao, {});
   const { toast } = useToast();
 
-  const [teamName, setTeamName] = useState(equipe?.nome_equipe || "Equipe Granada");
-  const [countryDest, setCountryDest] = useState(equipe?.pais_destino || "Granada");
-  const [memberNames, setMemberNames] = useState<string[]>(
-    integrantes.length > 0 ? integrantes.map((i) => i.nome) : ["Integrante 1", "Integrante 2"],
+  const [teamName, setTeamName] = useState(equipe?.nome_equipe || "");
+  const [countryDest, setCountryDest] = useState(equipe?.pais_destino || "");
+  const [members, setMembers] = useState<Array<{ id: string | null; nome: string }>>(
+    integrantes.length > 0
+      ? integrantes.map((integrante) => ({ id: integrante.id, nome: integrante.nome }))
+      : [{ id: null, nome: "Integrante 1" }],
   );
 
-  const [dailyCostPerPerson, setDailyCostPerPerson] = useState(String(equipe?.diaria_por_pessoa || "30"));
-  const [stayDays, setStayDays] = useState(String(equipe?.dias_estadia || "120"));
-  const [budgetCurrency, setBudgetCurrency] = useState(equipe?.moeda_estadia || "XCD");
+  const [dailyCostPerPerson, setDailyCostPerPerson] = useState(String(equipe?.diaria_por_pessoa ?? "0"));
+  const [stayDays, setStayDays] = useState(String(equipe?.dias_estadia ?? "1"));
+  const [budgetCurrency, setBudgetCurrency] = useState(equipe?.moeda_estadia || "USD");
 
   const [arrivalDate, setArrivalDate] = useState(
     equipe?.data_chegada || new Date().toISOString().slice(0, 10),
   );
 
   const [returnTicketCostPerPersonBrl, setReturnTicketCostPerPersonBrl] = useState(
-    String(equipe?.passagem_volta_por_pessoa || "2500"),
+    String(equipe?.passagem_volta_por_pessoa ?? "0"),
   );
   const [returnTicketPaid, setReturnTicketPaid] = useState(equipe?.passagem_volta_paga || false);
 
@@ -63,7 +65,7 @@ export function EditMissionDialog({
     }
   }, [state, toast]);
 
-  const validMemberCount = Math.max(1, memberNames.filter((n) => n.trim().length > 0).length);
+  const validMemberCount = Math.max(1, members.filter((member) => member.nome.trim().length > 0).length);
 
   // Subtotal Estadia por Pessoa
   const stayCostPerPersonLocal = (Number(dailyCostPerPerson) || 0) * (Number(stayDays) || 1);
@@ -77,19 +79,19 @@ export function EditMissionDialog({
   const totalTeamBudgetBrl = goalPerMemberBrl * validMemberCount;
 
   function addMember() {
-    setMemberNames((prev) => [...prev, ""]);
+    setMembers((previous) => [...previous, { id: null, nome: "" }]);
   }
 
   function updateMember(index: number, val: string) {
-    setMemberNames((prev) => {
-      const copy = [...prev];
-      copy[index] = val;
+    setMembers((previous) => {
+      const copy = [...previous];
+      copy[index] = { ...copy[index], nome: val };
       return copy;
     });
   }
 
   function removeMember(index: number) {
-    setMemberNames((prev) => prev.filter((_, i) => i !== index));
+    setMembers((previous) => previous.filter((_, memberIndex) => memberIndex !== index));
   }
 
   const activeSymbol = supportedCurrencies.find((c) => c.code === budgetCurrency)?.symbol || "$";
@@ -214,7 +216,7 @@ export function EditMissionDialog({
           <div className="space-y-3 border-t border-border pt-3">
             <div className="flex items-center justify-between">
               <Label className="font-semibold flex items-center gap-1.5">
-                <Users className="size-4 text-primary" /> Integrantes ({memberNames.length})
+                <Users className="size-4 text-primary" /> Integrantes ({members.length})
               </Label>
               <Button type="button" variant="outline" size="sm" onClick={addMember} className="h-7 text-[11px] gap-1">
                 <Plus className="size-3" /> Adicionar
@@ -222,16 +224,16 @@ export function EditMissionDialog({
             </div>
 
             <div className="space-y-2 max-h-36 overflow-y-auto pr-1">
-              {memberNames.map((name, idx) => (
-                <div key={idx} className="flex items-center gap-2">
+              {members.map((member, idx) => (
+                <div key={member.id ?? `new-${idx}`} className="flex items-center gap-2">
                   <Input
                     className="h-8 text-xs"
                     placeholder={`Nome do integrante ${idx + 1}`}
-                    value={name}
+                    value={member.nome}
                     onChange={(e) => updateMember(idx, e.target.value)}
                   />
-                  {memberNames.length > 1 && (
-                    <button type="button" onClick={() => removeMember(idx)} className="p-1 text-muted-foreground hover:text-negative">
+                  {members.length > 1 && (
+                    <button type="button" onClick={() => removeMember(idx)} className="cursor-pointer rounded-md p-1 text-muted-foreground hover:bg-destructive/10 hover:text-negative" aria-label={`Remover ${member.nome || `integrante ${idx + 1}`}`}>
                       <Trash2 className="size-3.5" />
                     </button>
                   )}
@@ -258,7 +260,7 @@ export function EditMissionDialog({
           {/* Hidden Form Fields */}
           <input type="hidden" name="nome_equipe" value={teamName} />
           <input type="hidden" name="pais_destino" value={countryDest} />
-          <input type="hidden" name="integrantes" value={JSON.stringify(memberNames.filter((n) => n.trim().length > 0))} />
+          <input type="hidden" name="integrantes" value={JSON.stringify(members.filter((member) => member.nome.trim().length > 0))} />
           <input type="hidden" name="diaria_por_pessoa" value={dailyCostPerPerson} />
           <input type="hidden" name="dias_estadia" value={stayDays} />
           <input type="hidden" name="moeda_estadia" value={budgetCurrency} />
