@@ -7,12 +7,12 @@ import { PrivateValue } from "@/components/privacy/money-visibility";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireAuthorizedUser } from "@/lib/auth";
-import { formatCurrencyValue } from "@/lib/currency";
+import { convertToBRL, formatCurrencyValue } from "@/lib/currency";
 import { getExchangeRates } from "@/lib/currency-server";
 import { getFinancialSnapshot } from "@/lib/finance";
 import { getMemberGoals, summarizeMemberGoals } from "@/lib/member-goals";
 import { getEquipeMissao, getIntegrantesEquipe } from "@/lib/team-server";
-import { monthKey, monthLabel } from "@/lib/utils";
+import { calendarDaysUntil, monthKey, monthLabel } from "@/lib/utils";
 
 function offsetMonth(month: string, offset: number) {
   const [year, value] = month.split("-").map(Number);
@@ -43,7 +43,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const memberCount = Math.max(1, integrantes.length);
   const dailyCost = equipe?.diaria_por_pessoa ?? 0;
   const stayDays = equipe?.dias_estadia ?? 0;
-  const stayCostPerPerson = dailyCost * stayDays;
+  const dailyCostBrl = convertToBRL(dailyCost, equipe?.moeda_estadia || "BRL", rates);
+  const stayCostPerPerson = dailyCostBrl * stayDays;
   const returnTicketPerPerson = equipe?.passagem_volta_paga ? 0 : (equipe?.passagem_volta_por_pessoa ?? 0);
   const goalPerMember = stayCostPerPerson + returnTicketPerPerson;
   const totalTeamGoal = goalPerMember * memberCount;
@@ -56,10 +57,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   // Cálculo de Dias Restantes para o Pagamento da Passagem de Volta ao Brasil
   let daysToTicketLimit: number | null = null;
   if (equipe?.data_limite_passagem_volta && !equipe.passagem_volta_paga) {
-    const limit = new Date(equipe.data_limite_passagem_volta);
-    const today = new Date();
-    const diff = limit.getTime() - today.getTime();
-    daysToTicketLimit = Math.ceil(diff / (1000 * 3600 * 24));
+    daysToTicketLimit = calendarDaysUntil(equipe.data_limite_passagem_volta);
   }
 
   return (
@@ -165,7 +163,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </CardHeader>
           <CardContent>
             <p className="text-xs text-muted-foreground">
-              Para {memberCount} pessoa(s) · Estadia: <PrivateValue>{fmt(stayCostPerPerson)}</PrivateValue> ({stayDays} dias a <PrivateValue>{fmt(dailyCost)}</PrivateValue>/dia)
+              Para {memberCount} pessoa(s) · Estadia: <PrivateValue>{fmt(stayCostPerPerson)}</PrivateValue> ({stayDays} dias a <PrivateValue>{fmt(dailyCostBrl)}</PrivateValue>/dia)
             </p>
           </CardContent>
         </Card>

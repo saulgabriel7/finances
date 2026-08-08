@@ -38,8 +38,8 @@ export async function getFinancialSnapshot(userId: string, selectedMonth = month
     supabase.from("reservas").select("id,nome,valor,local_aplicacao,instituicao,tipo_rendimento,taxa_rendimento,taxa_cdi_anual").eq("user_id", userId).order("created_at"),
     supabase.from("despesas_recorrentes").select("id,nome,valor_mensal,categoria,dia_vencimento,ativa,inicio_em").eq("user_id", userId).order("created_at"),
     supabase.from("despesas_parceladas").select("id,nome,valor_mensal,categoria,dia_vencimento,mes_inicio,mes_fim").eq("user_id", userId).order("mes_fim"),
-    supabase.from("gastos_avulsos").select("id,nome,valor,categoria,mes_referencia").eq("user_id", userId).order("created_at"),
-    supabase.from("receitas").select("id,nome,valor,mes_referencia").eq("user_id", userId).order("created_at"),
+    supabase.from("gastos_avulsos").select("id,nome,valor,categoria,mes_referencia,data_lancamento").eq("user_id", userId).order("created_at"),
+    supabase.from("receitas").select("id,nome,valor,mes_referencia,data_lancamento").eq("user_id", userId).order("created_at"),
     supabase.from("pagamentos").select("id,tipo_despesa,despesa_id,mes_referencia,pago").eq("user_id", userId),
     getCurrentCdiReference(),
   ]);

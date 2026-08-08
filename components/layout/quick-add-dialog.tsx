@@ -58,6 +58,7 @@ export function QuickAddDialog() {
 
   const now = new Date();
   const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const date = `${month}-${String(now.getDate()).padStart(2, "0")}`;
   const copy = typeCopy[type];
   const selectedType = typeOptions.find((option) => option.value === type)!;
   const SelectedTypeIcon = selectedType.icon;
@@ -154,6 +155,12 @@ export function QuickAddDialog() {
                   <Label htmlFor="new-month">Mês de Referência</Label>
                   <Input id="new-month" name="month" type="month" defaultValue={month} required />
                 </div>
+                {(type === "oneOff" || type === "income") && (
+                  <div className="space-y-2">
+                    <Label htmlFor="new-date">Data do Lançamento</Label>
+                    <Input id="new-date" name="date" type="date" defaultValue={date} required />
+                  </div>
+                )}
               </div>
             </section>
           )}

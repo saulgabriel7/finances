@@ -92,6 +92,14 @@ export async function addFinancialItem(_state: ActionState, formData: FormData):
   const category = cleanText(formData.get("category")) || "Outros";
   const amount = parseMoneyInput(formData.get("amount"));
   const month = cleanText(formData.get("month")) || monthKey();
+  const requestedDate = cleanText(formData.get("date"));
+  const today = new Date();
+  const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  const dataLancamento = /^\d{4}-\d{2}-\d{2}$/.test(requestedDate)
+    ? requestedDate
+    : month.slice(0, 7) === todayKey.slice(0, 7)
+      ? todayKey
+      : `${month.slice(0, 7)}-01`;
   const memberName = cleanText(formData.get("nome_integrante")) || null;
 
   if (type === "reserve") {
@@ -129,6 +137,7 @@ export async function addFinancialItem(_state: ActionState, formData: FormData):
       nome: name,
       valor: amount,
       mes_referencia: `${month.slice(0, 7)}-01`,
+      data_lancamento: dataLancamento,
       nome_integrante: memberName,
     });
   } else if (type === "reserve") {
@@ -147,6 +156,7 @@ export async function addFinancialItem(_state: ActionState, formData: FormData):
       valor: amount,
       categoria: category,
       mes_referencia: `${month.slice(0, 7)}-01`,
+      data_lancamento: dataLancamento,
       nome_integrante: memberName,
     });
   }
@@ -413,6 +423,7 @@ export async function completeOnboarding(_state: ActionState, formData: FormData
         valor: Number(g.amount),
         categoria: g.category || "Outros",
         mes_referencia: monthKey(),
+        data_lancamento: new Date().toISOString().slice(0, 10),
       }));
 
     if (oneOffPayloads.length > 0) {

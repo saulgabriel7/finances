@@ -37,6 +37,7 @@ export type GastoAvulso = {
   valor: number | string;
   categoria: string;
   mes_referencia: string;
+  data_lancamento: string;
   nome_integrante?: string | null;
 };
 
@@ -45,6 +46,7 @@ export type Receita = {
   nome: string;
   valor: number | string;
   mes_referencia: string;
+  data_lancamento: string;
   nome_integrante?: string | null;
 };
 

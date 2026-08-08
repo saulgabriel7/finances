@@ -105,6 +105,15 @@ export function convertFromBRL(amountInBRL: number, targetCurrency: string, rate
   return amountInBRL * rate;
 }
 
+/** Converte uma quantia da moeda de origem para BRL. */
+export function convertToBRL(amount: number, sourceCurrency: string, rates: ExchangeRatesMap): number {
+  const code = sourceCurrency.toUpperCase();
+  if (code === "BRL" || !code) return amount;
+  const unitsPerBrl = rates[code];
+  if (unitsPerBrl && Number.isFinite(unitsPerBrl)) return amount / unitsPerBrl;
+  return estimateInBrl(amount, code);
+}
+
 /**
  * Formata um valor numérico na moeda especificada.
  */
