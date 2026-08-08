@@ -101,7 +101,7 @@ export async function saveVoluntaryDailyEntry(
       respostas,
       updated_at: new Date().toISOString(),
     },
-    { onConflict: "user_id,data" },
+    { onConflict: "user_id,data,nome_integrante" },
   );
 
   if (error) {

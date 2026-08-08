@@ -343,7 +343,7 @@ Data de referência atual: ${monthKey().slice(0, 7)}. Contexto atualizado da equ
               respostas: respostas,
               updated_at: new Date().toISOString(),
             },
-            { onConflict: "user_id,data" },
+            { onConflict: "user_id,data,nome_integrante" },
           );
           toolResultsMessages.push({
             role: "tool",
