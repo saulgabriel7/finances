@@ -5,6 +5,7 @@ import { MessageSquare, Plus, Search, Trash2, PanelLeftClose } from "lucide-reac
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/lib/i18n/context";
 
 export type ConversaItem = {
   id: string;
@@ -31,6 +32,7 @@ export function ChatSidebar({
   onCloseMobile?: () => void;
 }) {
   const [search, setSearch] = useState("");
+  const { t } = useTranslation();
 
   const filtered = useMemo(() => {
     if (!search.trim()) return conversas;
@@ -70,12 +72,12 @@ export function ChatSidebar({
     });
 
     return [
-      { label: "Hoje", items: today },
-      { label: "Ontem", items: yesterday },
-      { label: "Últimos 7 dias", items: last7Days },
-      { label: "Anteriores", items: older },
+      { label: t("chatToday"), items: today },
+      { label: t("chatYesterday"), items: yesterday },
+      { label: t("chatLastSevenDays"), items: last7Days },
+      { label: t("chatOlder"), items: older },
     ].filter((g) => g.items.length > 0);
-  }, [filtered]);
+  }, [filtered, t]);
 
   return (
     <aside
@@ -96,7 +98,7 @@ export function ChatSidebar({
             }}
             className="w-full justify-start gap-2 text-xs font-semibold cursor-pointer shadow-xs"
           >
-            <Plus className="size-4" /> Nova conversa
+            <Plus className="size-4" /> {t("chatNewConversation")}
           </Button>
 
           {onCloseMobile && (
@@ -104,6 +106,7 @@ export function ChatSidebar({
               type="button"
               onClick={onCloseMobile}
               className="p-2 text-muted-foreground hover:text-foreground md:hidden cursor-pointer rounded-lg hover:bg-accent"
+              aria-label={t("chatCloseHistory")}
             >
               <PanelLeftClose className="size-4" />
             </button>
@@ -115,7 +118,7 @@ export function ChatSidebar({
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
           <Input
             type="text"
-            placeholder="Buscar conversa..."
+            placeholder={t("chatSearchConversation")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="h-8.5 pl-8 text-xs bg-background/50 border-border/40 focus:border-primary/40"
@@ -136,8 +139,12 @@ export function ChatSidebar({
                 return (
                   <div
                     key={item.id}
+                    className="group relative"
+                  >
+                    <button
+                    type="button"
                     className={cn(
-                      "group relative flex items-center justify-between rounded-xl px-3 py-2 text-xs transition-all cursor-pointer",
+                      "flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 pr-10 text-left text-xs transition-colors focus-visible:ring-2 focus-visible:ring-ring",
                       isActive
                         ? "bg-primary/15 border border-primary/25 text-foreground font-semibold shadow-xs"
                         : "hover:bg-accent/50 text-muted-foreground hover:text-foreground border border-transparent",
@@ -149,18 +156,18 @@ export function ChatSidebar({
                   >
                     <div className="flex items-center gap-2 min-w-0 pr-6">
                       <MessageSquare className={cn("size-3.5 shrink-0", isActive ? "text-primary" : "text-muted-foreground")} />
-                      <span className="truncate">{item.titulo || "Conversa sem título"}</span>
+                      <span className="truncate">{item.titulo || t("chatUntitled")}</span>
                     </div>
 
-                    {/* Botão Excluir */}
+                    </button>
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         onDeleteConversa(item.id);
                       }}
-                      className="absolute right-2 opacity-0 group-hover:opacity-100 p-1 text-muted-foreground hover:text-destructive transition-opacity cursor-pointer rounded-md hover:bg-destructive/10"
-                      title="Excluir conversa"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-destructive/10 hover:text-destructive focus:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100"
+                      aria-label={`${t("chatDeleteConversation")}: ${item.titulo || t("chatUntitled")}`}
                     >
                       <Trash2 className="size-3.5" />
                     </button>
@@ -171,7 +178,7 @@ export function ChatSidebar({
           ))
         ) : (
           <div className="py-12 text-center text-xs text-muted-foreground">
-            {search ? "Nenhuma conversa encontrada." : "Nenhum histórico ainda."}
+            {search ? t("chatNoResults") : t("chatNoHistory")}
           </div>
         )}
       </div>

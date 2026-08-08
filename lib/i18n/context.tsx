@@ -1,14 +1,14 @@
 "use client";
 
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { dictionaries, supportedLanguages, type LanguageCode } from "./dictionaries";
+import { dictionaries, supportedLanguages, type DictionaryKey, type LanguageCode } from "./dictionaries";
 
-type DictionaryKeys = keyof (typeof dictionaries)["pt"];
+export type TranslationFunction = (key: DictionaryKey, params?: Record<string, string | number>) => string;
 
 type TranslationContextType = {
   lang: LanguageCode;
   setLang: (code: LanguageCode) => void;
-  t: (key: DictionaryKeys, params?: Record<string, string | number>) => string;
+  t: TranslationFunction;
 };
 
 const LanguageContext = createContext<TranslationContextType | undefined>(undefined);
@@ -38,8 +38,8 @@ export function LanguageProvider({
     } catch {}
   }
 
-  function t(key: DictionaryKeys, params?: Record<string, string | number>): string {
-    const dict = dictionaries[lang] || dictionaries.pt;
+  function t(key: DictionaryKey, params?: Record<string, string | number>): string {
+    const dict = (dictionaries[lang] || dictionaries.pt) as Partial<Record<DictionaryKey, string>>;
     let text = dict[key] || dictionaries.pt[key] || String(key);
 
     if (params) {
@@ -64,7 +64,7 @@ export function useTranslation() {
     return {
       lang: "pt" as LanguageCode,
       setLang: () => {},
-      t: (key: DictionaryKeys, params?: Record<string, string | number>) => {
+      t: (key: DictionaryKey, params?: Record<string, string | number>) => {
         let text = dictionaries.pt[key] || String(key);
         if (params) {
           Object.entries(params).forEach(([k, v]) => {

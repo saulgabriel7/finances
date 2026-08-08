@@ -6,6 +6,7 @@ import { MoneyVisibilityProvider } from "@/components/privacy/money-visibility";
 import { LanguageProvider } from "@/lib/i18n/context";
 import { LanguageSelector } from "@/components/i18n/language-selector";
 import { LanguageModalDialog } from "@/components/i18n/language-modal-dialog";
+import { TranslatedText } from "@/components/i18n/translated-text";
 import { requireAuthorizedUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { LanguageCode } from "@/lib/i18n/dictionaries";
@@ -50,7 +51,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             {/* CABEÇALHO LIMPO E FOCADO NA MISSÃO */}
             <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-border bg-background/85 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
               <div className="md:hidden"><Brand /></div>
-              <div className="hidden md:block"><p className="text-xs font-semibold text-muted-foreground">Fechou! Gestão da Missão</p></div>
+              <div className="hidden md:block"><p className="text-xs font-semibold text-muted-foreground"><TranslatedText translationKey="navMissionManagement" /></p></div>
               <div className="flex items-center gap-2">
                 <LanguageSelector />
                 <QuickAddDialog />
